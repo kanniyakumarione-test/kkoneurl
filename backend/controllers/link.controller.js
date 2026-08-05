@@ -46,10 +46,16 @@ exports.shortenUrl = async (req, res) => {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (error.code === '23505' || error.message?.includes('duplicate key')) {
+        return res.status(409).json({ message: 'This custom slug is already taken. Please choose another one.' });
+      }
+      throw error;
+    }
     res.status(201).json({ ...data, _id: data.id });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -197,7 +203,8 @@ exports.getLinks = async (req, res) => {
     if (error) throw error;
     res.json(data.map(l => ({ ...l, _id: l.id })));
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -207,7 +214,8 @@ exports.deleteLink = async (req, res) => {
     if (error) throw error;
     res.json({ message: 'Link deleted' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -222,7 +230,8 @@ exports.toggleStatus = async (req, res) => {
 
     res.json({ ...updated, _id: updated.id });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -233,7 +242,8 @@ exports.getLinkAnalytics = async (req, res) => {
     if (error) throw error;
     res.json(link);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -251,6 +261,7 @@ exports.getGlobalStats = async (req, res) => {
       activeUsers: Math.floor(totalLinks / 3) + 85
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };

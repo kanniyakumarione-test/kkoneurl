@@ -12,7 +12,8 @@ exports.getNotifications = async (req, res) => {
     if (error) throw error;
     res.json(data);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -28,7 +29,8 @@ exports.markAsRead = async (req, res) => {
     if (error) throw error;
     res.json({ message: 'Marked as read' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -43,6 +45,7 @@ exports.markAllAsRead = async (req, res) => {
     if (error) throw error;
     res.json({ message: 'All marked as read' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };

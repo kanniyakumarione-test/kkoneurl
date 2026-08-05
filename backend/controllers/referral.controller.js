@@ -31,7 +31,8 @@ exports.getReferralStats = async (req, res) => {
       milestonesClaimed: user.referral_milestones_claimed || 0
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -77,7 +78,8 @@ exports.claimScratchCard = async (req, res) => {
 
     res.json({ code: promoCode, value: rewardValue });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -113,6 +115,7 @@ exports.redeemPromoCode = async (req, res) => {
       newLimit 
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };

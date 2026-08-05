@@ -82,7 +82,8 @@ exports.getProfile = async (req, res) => {
     res.json(user);
   } catch (err) {
     console.error('Get Profile Error:', err);
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -144,7 +145,8 @@ exports.updateProfile = async (req, res) => {
     res.json(data);
   } catch (err) {
     console.error('Update Profile Error:', err);
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -159,7 +161,8 @@ exports.deleteAccount = async (req, res) => {
 
     res.json({ message: 'Account deleted successfully' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -177,7 +180,8 @@ exports.getPublicProfile = async (req, res) => {
     
     res.json(data);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -232,7 +236,8 @@ exports.changePassword = async (req, res) => {
     res.json({ message: 'Password updated successfully' });
   } catch (err) {
     console.error('Change Password Error:', err);
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -250,7 +255,8 @@ exports.generateApiKey = async (req, res) => {
     res.json({ apiKey });
   } catch (err) {
 
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -278,6 +284,7 @@ exports.signupNewsletter = async (req, res) => {
 
     res.json({ message: 'Subscribed successfully' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };

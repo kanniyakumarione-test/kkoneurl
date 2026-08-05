@@ -22,7 +22,8 @@ exports.getAdminStats = async (req, res) => {
       totalPro: (await supabase.from('users').select('*', { count: 'exact', head: true }).eq('plan', 'pro')).count || 0
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -36,7 +37,8 @@ exports.getAllUsers = async (req, res) => {
     if (error) throw error;
     res.json(data || []);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -50,7 +52,8 @@ exports.getAllLinks = async (req, res) => {
     if (error) throw error;
     res.json((data || []).map((link) => ({ ...link, _id: link.id })));
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 exports.updateUserPlan = async (req, res) => {
@@ -75,7 +78,8 @@ exports.updateUserPlan = async (req, res) => {
     if (error) throw error;
     res.json(data);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 exports.toggleUserBan = async (req, res) => {
@@ -86,7 +90,8 @@ exports.toggleUserBan = async (req, res) => {
     if (error) throw error;
     res.json({ success: true, is_banned: !user.is_banned });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -98,7 +103,8 @@ exports.toggleUserVerify = async (req, res) => {
     if (error) throw error;
     res.json({ success: true, is_verified: !user.is_verified });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -121,7 +127,8 @@ exports.getGrowthStats = async (req, res) => {
 
     res.json(Object.entries(chartData).map(([date, count]) => ({ date, count })));
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -135,7 +142,8 @@ exports.deleteUser = async (req, res) => {
     if (error) throw error;
     res.json({ success: true, message: 'User and all associated data deleted successfully' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
 
@@ -146,6 +154,7 @@ exports.deleteLink = async (req, res) => {
     if (error) throw error;
     res.json({ success: true, message: 'Link deleted successfully' });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    console.error(err);
+    res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
