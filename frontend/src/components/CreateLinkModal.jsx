@@ -189,9 +189,9 @@ const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
               <div className="w-20 h-20 bg-green/10 border border-green/20 rounded-full flex items-center justify-center mx-auto shadow-2xl shadow-green/10">
                 <Check size={40} className="text-green" />
               </div>
-              <div className="card !bg-bg-secondary border-purple/30">
-                <p className="text-purple-light font-black text-2xl">kkoneurl.kanniyakumarione.com/{createdLink?.short_code}</p>
-                <p className="text-xs text-white/20 mt-2 truncate max-w-xs mx-auto">Redirects to {createdLink?.original_url}</p>
+              <div className="card !bg-bg-secondary border-purple/30 overflow-hidden w-full">
+                <p className="text-purple-light font-black text-base sm:text-2xl break-all">kkoneurl.kanniyakumarione.com/{createdLink?.short_code}</p>
+                <p className="text-xs text-white/20 mt-2 truncate mx-auto">Redirects to {createdLink?.original_url}</p>
               </div>
               <div className="flex gap-4">
                 <button className="btn btn-secondary flex-1 !py-4" onClick={() => {navigator.clipboard.writeText(`https://kkoneurl.kanniyakumarione.com/${createdLink?.short_code}`); toast('Copied!', 'success')}}>Copy Link</button>
