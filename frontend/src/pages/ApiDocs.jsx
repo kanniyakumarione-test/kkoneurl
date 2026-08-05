@@ -1,19 +1,14 @@
-import { useEffect } from 'react';
+
 import { Zap, ArrowLeft, Copy, Terminal, Code2, Globe, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
+import { Helmet } from 'react-helmet-async';
 
 const ApiDocs = () => {
   const navigate = useNavigate();
   const toast = useToast();
   const { user } = useAuth();
-
-  useEffect(() => {
-    document.title = "Developer Hub | KKOneURL API Documentation";
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute('content', "Full API documentation for KKOneURL. Integrate professional link shortening and analytics directly into your own applications.");
-  }, []);
 
   const handleCopy = (text, label) => {
     navigator.clipboard.writeText(text);
@@ -47,6 +42,12 @@ const ApiDocs = () => {
 
   return (
     <div className="min-h-screen bg-[#07070f] text-[#f0f0ff] relative overflow-hidden selection:bg-purple/30">
+      <Helmet>
+        <title>Developer Hub | KKOneURL API Documentation</title>
+        <meta name="description" content="Full API documentation for KKOneURL. Integrate professional link shortening and analytics directly into your own applications." />
+        <meta property="og:title" content="Developer Hub | KKOneURL API Documentation" />
+        <meta property="og:description" content="Full API documentation for KKOneURL. Integrate professional link shortening and analytics directly into your own applications." />
+      </Helmet>
       {/* 🔮 Background Effects */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-[-10%] left-[20%] w-[40%] h-[40%] bg-purple/10 rounded-full blur-[120px]" />

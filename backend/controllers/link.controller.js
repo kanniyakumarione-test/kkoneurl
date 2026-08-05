@@ -203,7 +203,7 @@ exports.getLinks = async (req, res) => {
 
 exports.deleteLink = async (req, res) => {
   try {
-    const { error } = await supabase.from('links').delete().eq('id', req.params.id);
+    const { error } = await supabase.from('links').delete().eq('id', req.params.id).eq('user_id', req.user.id);
     if (error) throw error;
     res.json({ message: 'Link deleted' });
   } catch (err) {
@@ -214,10 +214,10 @@ exports.deleteLink = async (req, res) => {
 exports.toggleStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { data: link, error: fetchError } = await supabase.from('links').select('is_active').eq('id', id).single();
+    const { data: link, error: fetchError } = await supabase.from('links').select('is_active').eq('id', id).eq('user_id', req.user.id).single();
     if (fetchError) throw fetchError;
 
-    const { data: updated, error: updateError } = await supabase.from('links').update({ is_active: !link.is_active }).eq('id', id).select().single();
+    const { data: updated, error: updateError } = await supabase.from('links').update({ is_active: !link.is_active }).eq('id', id).eq('user_id', req.user.id).select().single();
     if (updateError) throw updateError;
 
     res.json({ ...updated, _id: updated.id });
@@ -229,7 +229,7 @@ exports.toggleStatus = async (req, res) => {
 exports.getLinkAnalytics = async (req, res) => {
   try {
     const { id } = req.params;
-    const { data: link, error } = await supabase.from('links').select('*').eq('id', id).single();
+    const { data: link, error } = await supabase.from('links').select('*').eq('id', id).eq('user_id', req.user.id).single();
     if (error) throw error;
     res.json(link);
   } catch (err) {

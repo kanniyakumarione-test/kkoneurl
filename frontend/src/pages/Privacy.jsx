@@ -1,15 +1,10 @@
-import { useEffect } from 'react';
+
 import { ArrowLeft, Shield, Lock, Eye, Server, UserCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 
 const Privacy = () => {
   const navigate = useNavigate();
-
-  useEffect(() => {
-    document.title = "Privacy Protocol | KKOneURL Security Center";
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute('content', "KKOneURL's commitment to data security and user privacy. Learn how we protect your link data and analytics.");
-  }, []);
 
   const sections = [
     {
@@ -36,6 +31,12 @@ const Privacy = () => {
 
   return (
     <div className="min-h-screen bg-[#07070f] text-[#f0f0ff] relative overflow-hidden selection:bg-purple/30">
+      <Helmet>
+        <title>Privacy Protocol | KKOneURL Security Center</title>
+        <meta name="description" content="KKOneURL's commitment to data security and user privacy. Learn how we protect your link data and analytics." />
+        <meta property="og:title" content="Privacy Protocol | KKOneURL Security Center" />
+        <meta property="og:description" content="KKOneURL's commitment to data security and user privacy. Learn how we protect your link data and analytics." />
+      </Helmet>
       {/* 🔮 Background Effects */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple/10 rounded-full blur-[120px]" />

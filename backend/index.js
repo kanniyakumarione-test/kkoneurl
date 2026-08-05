@@ -2,19 +2,57 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const app = express();
 
-// 1. CORS - Most permissive possible for debugging
-app.use(cors());
+// 1. Security & Strict CORS
+const allowedOrigins = [
+  'https://kkoneurl.kanniyakumarione.com',
+  'http://localhost:5173'
+];
 
-// 2. Middleware
+app.use(cors({
+  origin: function (origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin || allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true
+}));
+
 app.use(helmet({ contentSecurityPolicy: false })); 
+
+// 2. Global Rate Limiting (DDoS Protection)
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 300, // Limit each IP to 300 requests per windowMs
+  message: { message: 'Too many requests from this IP, please try again after 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// Stricter limiter for sensitive API routes
+const apiLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 minutes
+  max: 100, // Limit each IP to 100 requests per windowMs
+  message: { message: 'API rate limit exceeded. Please slow down.' }
+});
+
+app.use(globalLimiter);
+
+// 3. Core Middleware
 app.use(express.json());
 app.use(morgan('dev'));
 
-// 3. API Routes
+// Apply strict limiter to all /api routes
+app.use('/api', apiLimiter);
+
+// 4. API Routes
 app.use('/api/auth', require('./routes/auth.routes'));
 app.use('/api/links', require('./routes/link.routes'));
 app.use('/api/bundles', require('./routes/bundle.routes'));

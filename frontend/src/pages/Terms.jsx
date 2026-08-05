@@ -1,15 +1,10 @@
-import { useEffect } from 'react';
+
 import { ArrowLeft, FileText, Scale, Zap, AlertCircle, Ban } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 
 const Terms = () => {
   const navigate = useNavigate();
-
-  useEffect(() => {
-    document.title = "Terms of Service | KKOneURL Usage Guidelines";
-    const meta = document.querySelector('meta[name="description"]');
-    if (meta) meta.setAttribute('content', "Guidelines and terms for using the KKOneURL link management ecosystem. Professional protocols for secure link shortening.");
-  }, []);
 
   const sections = [
     {
@@ -36,6 +31,12 @@ const Terms = () => {
 
   return (
     <div className="min-h-screen bg-[#07070f] text-[#f0f0ff] relative overflow-hidden selection:bg-cyan/30">
+      <Helmet>
+        <title>Terms of Service | KKOneURL Usage Guidelines</title>
+        <meta name="description" content="Guidelines and terms for using the KKOneURL link management ecosystem. Professional protocols for secure link shortening." />
+        <meta property="og:title" content="Terms of Service | KKOneURL Usage Guidelines" />
+        <meta property="og:description" content="Guidelines and terms for using the KKOneURL link management ecosystem. Professional protocols for secure link shortening." />
+      </Helmet>
       {/* 🔮 Background Effects */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-[-5%] right-[-10%] w-[40%] h-[40%] bg-cyan/10 rounded-full blur-[120px]" />

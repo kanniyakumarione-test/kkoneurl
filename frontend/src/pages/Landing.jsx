@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Zap, ArrowRight, Link2, BarChart3, QrCode, Globe,
-  Smartphone, ChevronRight, Star, Users, Activity, Shield,
-  CheckCircle2, MousePointerClick, MessageSquare, PlayCircle,
+  Smartphone, ChevronRight, Activity, Shield,
   HelpCircle, ChevronDown, Award, Globe2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { Helmet } from 'react-helmet-async';
 
 const FEATURES = [
   { icon: <Link2 size={22} />, color: 'text-purple', bg: 'bg-purple/10', title: 'Smart Slugs', desc: 'AI-generated memorable short URLs, not random gibberish.' },
@@ -36,57 +36,6 @@ const Landing = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    // SEO: Dynamic Meta Tags
-    document.title = "KKOneURL | #1 Professional URL Shortener & Marketing Analytics";
-    
-    const metas = {
-      "description": "Shorten, track, and optimize your links with KKOneURL. The most powerful URL shortener with real-time analytics, branded QR codes, and smart geo-routing.",
-      "keywords": "url shortener, link analytics, branded links, qr code generator, link management, geo targeting",
-      "og:title": "KKOneURL | Build. Scale. Dominate.",
-      "og:description": "Transform your links into high-performance marketing assets.",
-      "twitter:card": "summary_large_image"
-    };
-
-    Object.entries(metas).forEach(([name, content]) => {
-      let meta = document.querySelector(`meta[${name.startsWith('og:') ? 'property' : 'name'}="${name}"]`);
-      if (!meta) {
-        meta = document.createElement('meta');
-        meta.setAttribute(name.startsWith('og:') ? 'property' : 'name', name);
-        document.head.appendChild(meta);
-      }
-      meta.setAttribute('content', content);
-    });
-
-    // SEO: JSON-LD Schema
-    const schema = {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "KKOneURL",
-      "operatingSystem": "Web",
-      "applicationCategory": "BusinessApplication",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      },
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": "4.9",
-        "ratingCount": "1250"
-      }
-    };
-
-    const script = document.createElement('script');
-    script.type = 'application/ld+json';
-    script.text = JSON.stringify(schema);
-    document.head.appendChild(script);
-
-    return () => {
-      document.head.removeChild(script);
-    };
-  }, []);
-
   const handleShorten = () => {
     if (!url.trim()) return;
     if (!user) {
@@ -98,6 +47,33 @@ const Landing = () => {
 
   return (
     <div className="min-h-screen bg-[#07070f] overflow-x-hidden relative text-[#f0f0ff] selection:bg-purple/30">
+      <Helmet>
+        <title>KKOneURL | #1 Professional URL Shortener & Marketing Analytics</title>
+        <meta name="description" content="Shorten, track, and optimize your links with KKOneURL. The most powerful URL shortener with real-time analytics, branded QR codes, and smart geo-routing." />
+        <meta name="keywords" content="url shortener, link analytics, branded links, qr code generator, link management, geo targeting" />
+        <meta property="og:title" content="KKOneURL | Build. Scale. Dominate." />
+        <meta property="og:description" content="Transform your links into high-performance marketing assets." />
+        <meta name="twitter:card" content="summary_large_image" />
+        <script type="application/ld+json">{`
+          {
+            "@context": "https://schema.org",
+            "@type": "SoftwareApplication",
+            "name": "KKOneURL",
+            "operatingSystem": "Web",
+            "applicationCategory": "BusinessApplication",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "aggregateRating": {
+              "@type": "AggregateRating",
+              "ratingValue": "4.9",
+              "ratingCount": "1250"
+            }
+          }
+        `}</script>
+      </Helmet>
       {/* 🔮 Background Effects */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-purple/15 rounded-full blur-[120px] animate-pulse" />

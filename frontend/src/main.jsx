@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import './index.css';
@@ -10,7 +11,8 @@ import { PayPalScriptProvider } from '@paypal/react-paypal-js';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
+    <HelmetProvider>
+      <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
           <PayPalScriptProvider options={{
@@ -22,7 +24,8 @@ createRoot(document.getElementById('root')).render(
           </PayPalScriptProvider>
         </ToastProvider>
       </AuthProvider>
-    </BrowserRouter>
+      </BrowserRouter>
+    </HelmetProvider>
   </StrictMode>,
 );
 
