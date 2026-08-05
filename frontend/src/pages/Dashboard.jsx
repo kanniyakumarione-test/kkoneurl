@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   TrendingUp, Link2, MousePointerClick, Users,
@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useToast } from '../context/ToastContext';
 import ReferralRewards from '../components/ReferralRewards';
 
@@ -35,25 +35,6 @@ const Dashboard = ({ links }) => {
 
   const toast = useToast();
   const [period, setPeriod] = useState('7d');
-  const chartContainerRef = useRef(null);
-  const [chartReady, setChartReady] = useState(false);
-  const [chartWidth, setChartWidth] = useState(0);
-
-  useEffect(() => {
-    const el = chartContainerRef.current;
-    if (!el) return undefined;
-
-    const updateReady = () => {
-      const { width, height } = el.getBoundingClientRect();
-      setChartReady(width > 0 && height > 0);
-      setChartWidth(Math.max(0, Math.floor(width)));
-    };
-
-    updateReady();
-    const observer = new ResizeObserver(updateReady);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   const { totalClicks, totalUnique } = useMemo(() => {
     const days = period === '7d' ? 7 : period === '30d' ? 30 : 90;
@@ -110,7 +91,7 @@ const Dashboard = ({ links }) => {
   const topLinks = [...safeLinks].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 5);
 
   return (
-    <div className="space-y-8 animate-fade-in max-w-7xl">
+    <div className="space-y-8 animate-fade-in max-w-7xl w-full overflow-hidden">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -148,7 +129,7 @@ const Dashboard = ({ links }) => {
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* Main Chart */}
-        <div className="card lg:col-span-2">
+        <div className="card lg:col-span-2 overflow-hidden w-full">
           <div className="flex items-center justify-between mb-8">
             <div>
               <h3 className="font-bold">Click Traffic</h3>
@@ -159,30 +140,30 @@ const Dashboard = ({ links }) => {
               <span className="text-[10px] font-bold tracking-widest text-white/40 uppercase">Realtime</span>
             </div>
           </div>
-          <div ref={chartContainerRef} style={{ height: 240, width: '100%', minHeight: 240, minWidth: 0 }}>
-            {chartReady && chartWidth > 0 ? (
-              <AreaChart width={chartWidth} height={240} data={chartData}>
-                  <defs>
-                    <linearGradient id="pgrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6c63ff" stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor="#6c63ff" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                  <XAxis dataKey="date" hide />
-                  <YAxis hide />
-                  <Tooltip 
-                    contentStyle={{ background: '#13131f', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                    itemStyle={{ color: '#9b94ff', fontWeight: 'bold' }}
-                  />
-                  <Area type="monotone" dataKey="clicks" stroke="#6c63ff" strokeWidth={3} fillOpacity={1} fill="url(#pgrad)" />
-                </AreaChart>
-            ) : null}
+          <div style={{ height: 240, width: '100%', minWidth: 0 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData}>
+                <defs>
+                  <linearGradient id="pgrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#6c63ff" stopOpacity={0.3}/>
+                    <stop offset="95%" stopColor="#6c63ff" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                <XAxis dataKey="date" hide />
+                <YAxis hide />
+                <Tooltip 
+                  contentStyle={{ background: '#13131f', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
+                  itemStyle={{ color: '#9b94ff', fontWeight: 'bold' }}
+                />
+                <Area type="monotone" dataKey="clicks" stroke="#6c63ff" strokeWidth={3} fillOpacity={1} fill="url(#pgrad)" />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
         {/* Top Links */}
-        <div className="card">
+        <div className="card overflow-hidden w-full flex flex-col">
           <h3 className="font-bold mb-6">Top Links</h3>
           <div className="space-y-4">
             {topLinks.map((link, i) => (

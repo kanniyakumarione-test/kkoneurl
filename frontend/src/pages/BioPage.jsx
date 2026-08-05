@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Trash2, ExternalLink, Eye, Save, AlertCircle, Play, Zap, Share2, Sparkles } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, Eye, Save, AlertCircle, Play, Zap, Share2, Sparkles, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../context/AuthContext';
@@ -163,7 +163,7 @@ const BioPage = ({ bioPage, setBioPage }) => {
   };
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-fade-in max-w-7xl pb-24 md:pb-0">
+    <div className="space-y-6 md:space-y-8 animate-fade-in max-w-7xl w-full overflow-x-hidden pb-24 md:pb-0">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl md:text-4xl font-black font-display tracking-tight mb-1">Bio Page</h1>
@@ -177,9 +177,9 @@ const BioPage = ({ bioPage, setBioPage }) => {
         </div>
       </div>
 
-      <div className="grid lg:grid-cols-12 gap-8 relative">
+      <div className="grid lg:grid-cols-12 gap-8 relative w-full">
         {/* Editor Side */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="lg:col-span-8 space-y-6 min-w-0 w-full">
           <div className="card !p-0 overflow-hidden border-white/5 bg-white/[0.02] backdrop-blur-xl">
             <div className="flex border-b border-white/5 overflow-x-auto no-scrollbar scroll-smooth">
               {['links', 'social', 'embeds', 'profile', 'theme'].map(tab => (
@@ -419,7 +419,7 @@ const BioPage = ({ bioPage, setBioPage }) => {
               onClick={() => setIsPreviewOpen(false)}
               className="p-3 bg-white/5 rounded-full text-white/60 hover:text-white"
             >
-              <Trash2 size={24} />
+              <X size={24} />
             </button>
           </div>
           <div className="scale-[0.85] md:scale-100">

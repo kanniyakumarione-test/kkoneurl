@@ -44,7 +44,7 @@ const QRCode = ({ links }) => {
   };
 
   return (
-    <div className="space-y-8 animate-fade-in max-w-7xl">
+    <div className="space-y-8 animate-fade-in max-w-7xl w-full overflow-hidden">
       <div>
         <h1 className="text-3xl font-black font-display tracking-tight mb-2">QR Generator</h1>
         <p className="text-white/40 text-sm">Design and download branded QR codes</p>
@@ -134,13 +134,13 @@ const QRCode = ({ links }) => {
                 <QrCode size={14} /> kkoneurl
               </div>
             </div>
-            <div className="p-8 space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold">{useCustom ? 'Custom Link' : (link?.title || link?.short_code)}</h3>
-                  <p className="text-xs text-purple-light/70 font-medium truncate max-w-[240px]">{qrText}</p>
+            <div className="p-6 sm:p-8 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-bold truncate">{useCustom ? 'Custom Link' : (link?.title || link?.short_code)}</h3>
+                  <p className="text-xs text-purple-light/70 font-medium truncate sm:max-w-[240px]">{qrText}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 shrink-0">
                   {QR_SIZES.map(s => (
                     <button key={s} className={`w-10 h-10 rounded-lg text-[10px] font-black border transition-all ${size === s ? 'bg-white text-bg-primary border-white' : 'border-white/10 text-white/40 hover:text-white'}`} onClick={() => setSize(s)}>
                       {s}
