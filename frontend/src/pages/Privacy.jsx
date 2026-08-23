@@ -86,7 +86,7 @@ const Privacy = () => {
         <div className="mt-20 p-10 rounded-[40px] bg-white/[0.02] border border-white/5 text-center">
           <h4 className="text-2xl font-black mb-4">Have questions about your data?</h4>
           <p className="text-white/30 mb-8 max-w-xl mx-auto">Our security team is ready to assist you with any inquiries regarding our privacy protocols or data handling.</p>
-          <button className="btn btn-primary !px-10 shadow-glow" onClick={() => window.location.href = 'mailto:kanniyakumarione@gmail.com'}>Contact Security Team</button>
+          <button className="btn btn-primary !px-10 shadow-glow" onClick={() => window.location.href = 'mailto:softgenzservices@gmail.com'}>Contact Security Team</button>
         </div>
 
         <footer className="mt-32 pt-10 border-t border-white/5 flex justify-between items-center text-[10px] font-black uppercase tracking-[0.3em] text-white/10">

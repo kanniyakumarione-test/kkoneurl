@@ -347,7 +347,7 @@ const Landing = () => {
                 <span className="font-display text-2xl font-black">kkoneurl</span>
               </div>
               <p className="text-white/20 text-lg max-w-sm leading-relaxed font-medium mb-4">The definitive link management ecosystem for the modern digital era.</p>
-              <button onClick={() => window.location.href = 'mailto:kanniyakumarione@gmail.com'} className="text-[10px] font-black uppercase tracking-[0.2em] text-purple-light hover:text-white transition-colors">Contact System Admin</button>
+              <button onClick={() => window.location.href = 'mailto:softgenzservices@gmail.com'} className="text-[10px] font-black uppercase tracking-[0.2em] text-purple-light hover:text-white transition-colors">Contact System Admin</button>
             </div>
             <div>
                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 mb-8">Navigation</h4>
@@ -371,7 +371,12 @@ const Landing = () => {
                <span className="flex items-center gap-2"><Globe2 size={12} /> GLOBAL SYSTEM</span>
                <span className="flex items-center gap-2"><Shield size={12} /> ENCRYPTED</span>
             </div>
-            <span className="font-display font-black text-white/10 text-xs tracking-widest">KKONEURL SYSTEM © {new Date().getFullYear()} • ALL PROTOCOLS RESERVED</span>
+            <div className="flex flex-col items-center md:items-end gap-3">
+              <span className="font-display font-black text-white/10 text-xs tracking-widest">KKONEURL SYSTEM © {new Date().getFullYear()} • ALL PROTOCOLS RESERVED</span>
+              <a href="https://softgenz.kanniyakumarione.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/30 hover:text-white hover:bg-white/10 transition-colors">
+                Digital Experience by <span className="text-purple-light">SoftGenz</span>
+              </a>
+            </div>
           </div>
         </div>
       </footer>

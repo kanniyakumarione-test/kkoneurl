@@ -90,8 +90,8 @@ const Terms = () => {
             <p className="text-white/30 text-lg leading-relaxed font-medium mb-8">
               By accessing the KKONEURL ecosystem, you signify your full acceptance of these terms. These protocols are designed to maintain platform integrity for our thousands of global users.
             </p>
-            <button 
-              onClick={() => window.location.href = 'mailto:kanniyakumarione@gmail.com'}
+            <button
+              onClick={() => window.location.href = 'mailto:softgenzservices@gmail.com'}
               className="btn btn-primary !px-10 shadow-glow"
             >
               Contact Support
