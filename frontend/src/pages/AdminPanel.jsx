@@ -5,6 +5,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 
 import * as api from '../api';
 import { useToast } from '../context/ToastContext';
+import { AdminDashboardSkeleton } from '../components/PageLoaders';
 
 const AdminPanel = () => {
   const navigate = useNavigate();
@@ -80,12 +81,7 @@ const AdminPanel = () => {
   const revenue = stats.totalPro * 9.99; // Assume $9.99/mo
 
   if (loading) {
-    return (
-      <div className="h-[60vh] flex flex-col items-center justify-center gap-4">
-        <div className="w-12 h-12 border-4 border-purple/20 border-t-purple rounded-full animate-spin" />
-        <p className="text-white/40 font-medium animate-pulse text-sm uppercase tracking-widest">Synchronizing Admin Data...</p>
-      </div>
-    );
+    return <AdminDashboardSkeleton />;
   }
 
   return (
@@ -286,21 +282,73 @@ const AdminPanel = () => {
           {/* Mobile Users View */}
           <div className="md:hidden divide-y divide-white/5">
             {filteredUsers.map((u) => (
-              <div key={u.id} className="p-5 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-white/10 to-white/5 flex items-center justify-center font-bold text-white/60 flex-shrink-0">
-                    {u.display_name?.[0] || u.email?.[0] || '?'}
+              <div key={u.id} className="p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-white/10 to-white/5 flex items-center justify-center font-bold text-white/60 flex-shrink-0 relative">
+                      {u.display_name?.[0] || u.email?.[0] || '?'}
+                      {u.is_verified && (
+                        <div className="absolute -top-1 -right-1 bg-cyan text-white p-0.5 rounded-full border-2 border-bg-card">
+                          <CheckCircle size={8} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-bold text-white truncate text-sm flex items-center gap-1.5">
+                        <span className="truncate">{u.display_name || 'Anonymous'}</span>
+                        {u.is_admin && <Shield size={12} className="text-purple-light shrink-0" />}
+                      </p>
+                      <p className="text-[11px] text-white/35 truncate">{u.email}</p>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-white truncate text-sm">{u.display_name || 'Anonymous'}</p>
-                    <p className="text-[10px] text-white/30 truncate">{u.email}</p>
-                  </div>
-                </div>
-                <div className="flex flex-col items-end gap-2 flex-shrink-0">
-                  {u.is_admin && <Shield size={14} className="text-purple-light" />}
-                  <span className="text-[10px] text-white/30 font-medium">
+                  <span className="text-[10px] text-white/30 font-medium shrink-0">
                     {u.created_at ? new Date(u.created_at).toLocaleDateString() : '-'}
                   </span>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleTogglePlan(u)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-[10px] font-black uppercase tracking-wider transition-all ${u.plan === 'pro' ? 'bg-purple/10 border-purple/30 text-purple-light' : 'bg-white/5 border-white/10 text-white/50'}`}
+                    >
+                      {u.plan === 'pro' && <Sparkles size={10} />}
+                      {u.plan || 'free'}
+                    </button>
+                    {u.is_banned ? (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-pink/10 text-pink text-[10px] font-bold uppercase">
+                        <Ban size={10} /> Banned
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-green/10 text-green text-[10px] font-bold uppercase">
+                        <CheckCircle2 size={10} /> Active
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => handleToggleVerify(u)}
+                      className={`p-2 rounded-lg border transition-all ${u.is_verified ? 'bg-cyan/10 border-cyan/30 text-cyan' : 'bg-white/5 border-white/10 text-white/40 hover:text-white'}`}
+                      title={u.is_verified ? 'Unverify User' : 'Verify User'}
+                    >
+                      <CheckCircle size={14} />
+                    </button>
+                    <button
+                      onClick={() => handleToggleBan(u)}
+                      className={`p-2 rounded-lg border transition-all ${u.is_banned ? 'bg-pink text-white border-pink' : 'bg-white/5 border-white/10 text-white/40 hover:text-pink'}`}
+                      title={u.is_banned ? 'Unban User' : 'Ban User'}
+                    >
+                      <Ban size={14} />
+                    </button>
+                    <button
+                      onClick={() => navigate(`/admin/user/${u.id}`)}
+                      className="p-2 rounded-lg border border-white/10 bg-white/5 text-white/40 hover:text-purple-light hover:bg-purple/10 hover:border-purple/30 transition-all"
+                      title="Manage User Data"
+                    >
+                      <Eye size={14} />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

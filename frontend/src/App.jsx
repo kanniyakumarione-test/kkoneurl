@@ -29,18 +29,19 @@ import Upgrade from './pages/Upgrade';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import * as api from './api';
 import { useToast } from './context/ToastContext';
+import { AuthLoader } from './components/PageLoaders';
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div className="h-screen w-full flex items-center justify-center bg-bg-primary">Loading...</div>;
+  if (loading) return <AuthLoader label="Loading workspace" />;
   return user ? children : <Navigate to="/login" />;
 };
 
 const AdminRoute = ({ children }) => {
   const { user, loading, isAdmin, profile } = useAuth();
-  if (loading) return <div className="h-screen w-full flex items-center justify-center bg-bg-primary">Loading...</div>;
+  if (loading) return <AuthLoader label="Verifying session" />;
   if (!user) return <Navigate to="/login" />;
-  if (!profile) return <div className="h-screen w-full flex items-center justify-center bg-bg-primary">Loading...</div>;
+  if (!profile) return <AuthLoader label="Checking admin access" />;
   return isAdmin ? children : <Navigate to="/dashboard" replace />;
 };
 

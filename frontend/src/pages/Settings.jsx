@@ -5,6 +5,7 @@ import { Save, User, Bell, Shield, Trash2, LogOut, AlertTriangle, Eye, EyeOff, Z
 
 
 import { useToast } from '../context/ToastContext';
+import { SettingsSkeleton } from '../components/PageLoaders';
 import { useAuth } from '../context/AuthContext';
 import * as api from '../api';
 
@@ -154,7 +155,7 @@ const Settings = () => {
     }
   };
 
-  if (loading) return <div className="p-10 text-white/40 uppercase tracking-widest text-[10px] font-black">Loading Preferences...</div>;
+  if (loading) return <SettingsSkeleton />;
 
 
   return (

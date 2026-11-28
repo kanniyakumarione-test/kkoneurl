@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { getBackendRootUrl } from '../api';
+import { RedirectLoader } from '../components/PageLoaders';
 
 const RedirectHandler = () => {
   const { code } = useParams();
@@ -40,14 +41,7 @@ const RedirectHandler = () => {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-bg-primary flex items-center justify-center">
-      <div className="animate-pulse flex flex-col items-center gap-4">
-        <div className="w-12 h-12 border-4 border-purple border-t-transparent rounded-full animate-spin" />
-        <p className="text-purple-light font-bold text-sm tracking-widest uppercase">Redirecting...</p>
-      </div>
-    </div>
-  );
+  return <RedirectLoader />;
 };
 
 export default RedirectHandler;

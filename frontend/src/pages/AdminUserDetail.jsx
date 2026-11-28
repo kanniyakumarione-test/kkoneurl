@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import * as api from '../api';
 import { useToast } from '../context/ToastContext';
+import { UserDetailSkeleton } from '../components/PageLoaders';
 
 const AdminUserDetail = () => {
   const { id } = useParams();
@@ -99,12 +100,7 @@ const AdminUserDetail = () => {
   };
 
   if (loading) {
-    return (
-      <div className="h-[60vh] flex flex-col items-center justify-center gap-4">
-        <div className="w-12 h-12 border-4 border-purple/20 border-t-purple rounded-full animate-spin" />
-        <p className="text-white/40 font-medium animate-pulse text-sm uppercase tracking-widest">Accessing Secure Records...</p>
-      </div>
-    );
+    return <UserDetailSkeleton />;
   }
 
   return (

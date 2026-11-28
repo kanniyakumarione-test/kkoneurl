@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { ExternalLink, Zap, Camera, Code, Share2, Play, Briefcase } from 'lucide-react';
 import * as api from '../api';
+import { BioProfileSkeleton } from '../components/PageLoaders';
 
 const THEMES = {
   'dark-purple': { bg: 'bg-[#0e0a1f]', grad: 'from-[#0e0a1f] to-[#1a1040]', accent: 'text-purple', border: 'border-purple', btn: 'bg-white/5 border-white/10 hover:bg-white/10' },
@@ -66,7 +67,7 @@ const PublicBio = () => {
     loadProfile();
   }, [username]);
 
-  if (loading) return <div className="h-screen w-full flex items-center justify-center bg-[#07070f] text-white/20 uppercase tracking-[0.4em] font-black">Loading Profile...</div>;
+  if (loading) return <BioProfileSkeleton />;
   if (!bio) return <div className="h-screen w-screen flex flex-col items-center justify-center bg-[#07070f] text-white p-6 text-center">
     <h1 className="text-4xl font-black mb-4 tracking-tighter">Profile Not Found</h1>
     <p className="text-white/40">This link-in-bio page doesn't exist or has been removed.</p>
