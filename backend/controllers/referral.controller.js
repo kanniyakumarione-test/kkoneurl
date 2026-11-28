@@ -49,15 +49,31 @@ exports.claimScratchCard = async (req, res) => {
       .eq('id', req.user.id)
       .single();
 
-    const available = Math.floor(count / 20) - (user.referral_milestones_claimed || 0);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const claimedSoFar = user.referral_milestones_claimed || 0;
+    const available = Math.floor((count || 0) / 20) - claimedSoFar;
 
     if (available <= 0) {
       return res.status(403).json({ message: 'No scratch cards available. Refer more people!' });
     }
 
-    // Generate a promo code
-    // Random bonus links between 20 and 100
-    const rewardValue = Math.floor(Math.random() * 81) + 20; // 20 to 100
+    // Atomically increment milestones claimed first to prevent double-claim race conditions
+    const { data: updatedUser, error: claimUpdateError } = await supabase
+      .from('users')
+      .update({ referral_milestones_claimed: claimedSoFar + 1 })
+      .eq('id', req.user.id)
+      .eq('referral_milestones_claimed', claimedSoFar)
+      .select('id')
+      .maybeSingle();
+
+    if (claimUpdateError) throw claimUpdateError;
+    if (!updatedUser) {
+      return res.status(409).json({ message: 'Scratch card already claimed, please refresh.' });
+    }
+
+    // Generate a promo code (random bonus links between 20 and 100)
+    const rewardValue = Math.floor(Math.random() * 81) + 20;
     const promoCode = 'REF-' + Math.random().toString(36).substring(2, 8).toUpperCase();
 
     const { error: promoError } = await supabase
@@ -69,12 +85,6 @@ exports.claimScratchCard = async (req, res) => {
       }]);
 
     if (promoError) throw promoError;
-
-    // Increment milestones claimed
-    await supabase
-      .from('users')
-      .update({ referral_milestones_claimed: (user.referral_milestones_claimed || 0) + 1 })
-      .eq('id', req.user.id);
 
     res.json({ code: promoCode, value: rewardValue });
   } catch (err) {
@@ -99,19 +109,34 @@ exports.redeemPromoCode = async (req, res) => {
       return res.status(404).json({ message: 'Invalid or already used promo code' });
     }
 
+    // Atomically mark promo code as used first to prevent concurrent double-redemption
+    const { data: claimedPromo, error: markUsedError } = await supabase
+      .from('promo_codes')
+      .update({
+        is_used: true,
+        used_by: req.user.id,
+        used_at: new Date().toISOString()
+      })
+      .eq('id', promo.id)
+      .eq('is_used', false)
+      .select('id, reward_value')
+      .maybeSingle();
+
+    if (markUsedError) throw markUsedError;
+    if (!claimedPromo) {
+      return res.status(409).json({ message: 'Promo code has already been redeemed' });
+    }
+
     // Add reward to user
     const { data: user } = await supabase.from('users').select('link_limit').eq('id', req.user.id).single();
-    const newLimit = (user.link_limit || 100) + promo.reward_value;
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    const newLimit = (user.link_limit || 100) + claimedPromo.reward_value;
 
-    await supabase.from('users').update({ link_limit: newLimit }).eq('id', req.user.id);
-    await supabase.from('promo_codes').update({ 
-      is_used: true, 
-      used_by: req.user.id,
-      used_at: new Date().toISOString()
-    }).eq('id', promo.id);
+    const { error: limitError } = await supabase.from('users').update({ link_limit: newLimit }).eq('id', req.user.id);
+    if (limitError) throw limitError;
 
     res.json({ 
-      message: `Success! ${promo.reward_value} extra links added to your account.`,
+      message: `Success! ${claimedPromo.reward_value} extra links added to your account.`,
       newLimit 
     });
   } catch (err) {

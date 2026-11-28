@@ -4,6 +4,7 @@ const supabase = require('../config/supabase');
 const axios = require('axios');
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
+const { protect } = require('../middleware/auth.middleware');
 
 // PayPal Credentials (Set these in your .env)
 const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID;
@@ -12,14 +13,22 @@ const PAYPAL_API = process.env.NODE_ENV === 'production'
   ? 'https://api-m.paypal.com' 
   : 'https://api-m.sandbox.paypal.com';
 
-// Razorpay Credentials
-const razorpay = new Razorpay({
-  key_id: process.env.RAZORPAY_KEY_ID,
-  key_secret: process.env.RAZORPAY_KEY_SECRET,
-});
+// Lazy-init Razorpay so missing env vars don't crash app startup
+const getRazorpayClient = () => {
+  if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+    throw new Error('Razorpay credentials are not configured');
+  }
+  return new Razorpay({
+    key_id: process.env.RAZORPAY_KEY_ID,
+    key_secret: process.env.RAZORPAY_KEY_SECRET,
+  });
+};
 
 // Get PayPal Access Token
 const getPayPalAccessToken = async () => {
+  if (!PAYPAL_CLIENT_ID || !PAYPAL_CLIENT_SECRET) {
+    throw new Error('PayPal credentials are not configured');
+  }
   const auth = Buffer.from(`${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`).toString('base64');
   const response = await axios.post(`${PAYPAL_API}/v1/oauth2/token`, 'grant_type=client_credentials', {
     headers: {
@@ -30,52 +39,55 @@ const getPayPalAccessToken = async () => {
   return response.data.access_token;
 };
 
-// PayPal Webhook
-router.post('/paypal-webhook', async (req, res) => {
+// PayPal: Verify Subscription directly (no webhook required)
+router.post('/paypal-verify', protect, async (req, res) => {
   try {
-    const { event_type, resource, custom_id } = req.body;
-    const userId = custom_id;
-
-    console.log(`🅿️ PayPal Webhook: ${event_type} for User: ${userId}`);
-
-    if (event_type === 'BILLING.SUBSCRIPTION.ACTIVATED' || event_type === 'BILLING.SUBSCRIPTION.CREATED') {
-      await supabase
-        .from('users')
-        .update({
-          plan: 'pro',
-          subscription_id: resource.id,
-          customer_id: resource.subscriber?.payer_id || null,
-          pro_until: resource.billing_info?.next_billing_time || null
-        })
-        .eq('id', userId);
+    const { subscriptionId } = req.body;
+    if (!subscriptionId) {
+      return res.status(400).json({ message: 'Missing subscriptionId' });
     }
 
-    if (event_type === 'BILLING.SUBSCRIPTION.CANCELLED' || event_type === 'BILLING.SUBSCRIPTION.EXPIRED') {
-      await supabase
-        .from('users')
-        .update({
-          plan: 'free'
-        })
-        .eq('id', userId);
+    const accessToken = await getPayPalAccessToken();
+    const subRes = await axios.get(`${PAYPAL_API}/v1/billing/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+      headers: { Authorization: `Bearer ${accessToken}` }
+    });
+
+    const sub = subRes.data;
+    if (!['ACTIVE', 'APPROVED'].includes(sub?.status)) {
+      return res.status(400).json({ message: `Subscription is not active (${sub?.status || 'unknown'})` });
     }
 
-    res.status(200).send('OK');
+    await supabase
+      .from('users')
+      .update({
+        plan: 'pro',
+        subscription_id: sub.id,
+        customer_id: sub.subscriber?.payer_id || null,
+        pro_until: sub.billing_info?.next_billing_time || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+      })
+      .eq('id', req.user.id);
+
+    res.json({ status: 'ok', message: 'PayPal subscription verified' });
   } catch (err) {
-    console.error('❌ PayPal Webhook Error:', err);
-    res.status(500).send('Internal Error');
+    console.error('❌ PayPal Verification Error:', err);
+    res.status(500).json({ message: 'Failed to verify PayPal subscription' });
   }
 });
 
 // Razorpay: Create Order
-router.post('/razorpay-order', async (req, res) => {
+router.post('/razorpay-order', protect, async (req, res) => {
   try {
-    const { amount, userId } = req.body;
+    const amount = Number(req.body.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.status(400).json({ message: 'Invalid payment amount' });
+    }
+    const razorpay = getRazorpayClient();
     const options = {
-      amount: amount * 100, // amount in paise
+      amount: Math.round(amount * 100), // amount in paise
       currency: 'INR',
       receipt: `receipt_${Date.now()}`,
       notes: {
-        userId: userId
+        userId: req.user.id
       }
     };
 
@@ -87,10 +99,16 @@ router.post('/razorpay-order', async (req, res) => {
   }
 });
 
-// Razorpay: Verify Payment (Alternative to webhook if needed, but webhook is safer)
-router.post('/razorpay-verify', async (req, res) => {
+// Razorpay: Verify Payment
+router.post('/razorpay-verify', protect, async (req, res) => {
   try {
-    const { razorpay_order_id, razorpay_payment_id, razorpay_signature, userId } = req.body;
+    const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({ status: 'failed', message: 'Missing payment verification fields' });
+    }
+    if (!process.env.RAZORPAY_KEY_SECRET) {
+      return res.status(500).json({ message: 'Payment verification is not configured' });
+    }
     
     const body = razorpay_order_id + "|" + razorpay_payment_id;
     const expectedSignature = crypto
@@ -99,15 +117,13 @@ router.post('/razorpay-verify', async (req, res) => {
       .digest('hex');
 
     if (expectedSignature === razorpay_signature) {
-      // Payment verified!
       await supabase
         .from('users')
         .update({
           plan: 'pro',
           pro_until: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() // 30 Days Pro
         })
-
-        .eq('id', userId);
+        .eq('id', req.user.id);
 
       res.json({ status: 'ok', message: 'Payment verified successfully' });
     } else {
@@ -116,42 +132,6 @@ router.post('/razorpay-verify', async (req, res) => {
   } catch (err) {
     console.error('❌ Razorpay Verification Error:', err);
     res.status(500).json({ message: 'Internal Server Error' });
-  }
-});
-
-// Razorpay Webhook
-router.post('/razorpay-webhook', async (req, res) => {
-  try {
-    const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
-    const signature = req.headers['x-razorpay-signature'];
-
-    const shasum = crypto.createHmac('sha256', secret);
-    shasum.update(JSON.stringify(req.body));
-    const digest = shasum.digest('hex');
-
-    if (digest === signature) {
-      const { event, payload } = req.body;
-      
-      if (event === 'payment.captured') {
-        const payment = payload.payment.entity;
-        const userId = payment.notes.userId;
-        
-        await supabase
-          .from('users')
-          .update({
-            plan: 'pro',
-            pro_until: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() // 30 Days Pro
-          })
-
-          .eq('id', userId);
-      }
-      res.json({ status: 'ok' });
-    } else {
-      res.status(400).send('Invalid signature');
-    }
-  } catch (err) {
-    console.error('❌ Razorpay Webhook Error:', err);
-    res.status(500).send('Internal Error');
   }
 });
 

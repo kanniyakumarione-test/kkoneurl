@@ -73,7 +73,6 @@ function App() {
   const [showCreate, setShowCreate] = useState(false);
   const [showBatch, setShowBatch] = useState(false);
   const [initialUrl, setInitialUrl] = useState('');
-  const [loading, setLoading] = useState(true);
   const [showLimitModal, setShowLimitModal] = useState(false);
 
 
@@ -92,10 +91,12 @@ function App() {
 
   useEffect(() => {
     if (location.state?.pendingUrl && user) {
-      setInitialUrl(location.state.pendingUrl);
-      setShowCreate(true);
-      // Clear state to avoid reopening
+      const pending = location.state.pendingUrl;
       window.history.replaceState({}, document.title);
+      queueMicrotask(() => {
+        setInitialUrl(pending);
+        setShowCreate(true);
+      });
     }
   }, [location, user]);
 
@@ -103,19 +104,15 @@ function App() {
     const loadLinks = async () => {
       if (!user) {
         setLinks([]);
-        setLoading(false);
         return;
       }
       
       try {
-        setLoading(true);
         const { data } = await api.fetchLinks();
         setLinks(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error('Failed to fetch links:', err);
         setLinks([]);
-      } finally {
-        setLoading(false);
       }
     };
     loadLinks();
@@ -145,7 +142,7 @@ function App() {
       await api.deleteLink(id);
       setLinks(prev => (Array.isArray(prev) ? prev : []).filter(l => (l._id || l.id) !== id));
       toast('Link deleted', 'info');
-    } catch (err) {
+    } catch {
       toast('Delete failed', 'error');
     }
   };
@@ -154,7 +151,7 @@ function App() {
     try {
       const { data } = await api.toggleLinkStatus(id);
       setLinks(prev => (Array.isArray(prev) ? prev : []).map(l => (l._id || l.id) === id ? data : l));
-    } catch (err) {
+    } catch {
       toast('Toggle failed', 'error');
     }
   };

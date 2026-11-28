@@ -1,12 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
-import { Gift, Users, Copy, Sparkles, CheckCircle2, Ticket } from 'lucide-react';
+import { Gift, Users, Copy, Sparkles, Ticket } from 'lucide-react';
 import * as api from '../api';
 import { useToast } from '../context/ToastContext';
 
 const ScratchCard = ({ onScratchComplete }) => {
   const canvasRef = useRef(null);
   const [isScratched, setIsScratched] = useState(false);
-  const toast = useToast();
+  const isScratchedRef = useRef(false);
+  const onCompleteRef = useRef(onScratchComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onScratchComplete;
+  }, [onScratchComplete]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -15,14 +20,12 @@ const ScratchCard = ({ onScratchComplete }) => {
     const width = canvas.width;
     const height = canvas.height;
 
-    // Fill with a nice gradient + pattern
     const gradient = ctx.createLinearGradient(0, 0, width, height);
     gradient.addColorStop(0, '#6c63ff');
     gradient.addColorStop(1, '#9b94ff');
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, width, height);
 
-    // Add some "scratch" texture/noise
     ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
     for (let i = 0; i < 100; i++) {
       ctx.beginPath();
@@ -30,7 +33,6 @@ const ScratchCard = ({ onScratchComplete }) => {
       ctx.fill();
     }
 
-    // Add text
     ctx.fillStyle = 'white';
     ctx.font = 'bold 16px Inter';
     ctx.textAlign = 'center';
@@ -38,51 +40,58 @@ const ScratchCard = ({ onScratchComplete }) => {
 
     let isDrawing = false;
 
-    const scratch = (x, y) => {
+    const scratch = (clientX, clientY) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * width;
+      const y = ((clientY - rect.top) / rect.height) * height;
+
       ctx.globalCompositeOperation = 'destination-out';
       ctx.beginPath();
       ctx.arc(x, y, 20, 0, Math.PI * 2);
       ctx.fill();
 
-      // Check if enough is scratched
+      if (isScratchedRef.current) return;
       const imageData = ctx.getImageData(0, 0, width, height);
       let transparentPixels = 0;
       for (let i = 3; i < imageData.data.length; i += 4) {
         if (imageData.data[i] === 0) transparentPixels++;
       }
-      
+
       const percentage = (transparentPixels / (width * height)) * 100;
-      if (percentage > 50 && !isScratched) {
+      if (percentage > 50) {
+        isScratchedRef.current = true;
         setIsScratched(true);
-        onScratchComplete();
+        onCompleteRef.current?.();
       }
     };
 
+    const startDrawing = () => { isDrawing = true; };
+    const stopDrawing = () => { isDrawing = false; };
     const handleMouseMove = (e) => {
       if (!isDrawing) return;
-      const rect = canvas.getBoundingClientRect();
-      scratch(e.clientX - rect.left, e.clientY - rect.top);
+      scratch(e.clientX, e.clientY);
     };
-
     const handleTouchMove = (e) => {
-      if (!isDrawing) return;
-      const rect = canvas.getBoundingClientRect();
-      const touch = e.touches[0];
-      scratch(touch.clientX - rect.left, touch.clientY - rect.top);
+      if (!isDrawing || !e.touches[0]) return;
+      scratch(e.touches[0].clientX, e.touches[0].clientY);
     };
 
-    canvas.addEventListener('mousedown', () => isDrawing = true);
-    canvas.addEventListener('mouseup', () => isDrawing = false);
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mouseup', stopDrawing);
+    canvas.addEventListener('mouseleave', stopDrawing);
     canvas.addEventListener('mousemove', handleMouseMove);
-    
-    canvas.addEventListener('touchstart', () => isDrawing = true);
-    canvas.addEventListener('touchend', () => isDrawing = false);
+    canvas.addEventListener('touchstart', startDrawing);
+    canvas.addEventListener('touchend', stopDrawing);
     canvas.addEventListener('touchmove', handleTouchMove);
 
     return () => {
-      canvas.removeEventListener('mousedown', () => isDrawing = true);
-      canvas.removeEventListener('mouseup', () => isDrawing = false);
+      canvas.removeEventListener('mousedown', startDrawing);
+      canvas.removeEventListener('mouseup', stopDrawing);
+      canvas.removeEventListener('mouseleave', stopDrawing);
       canvas.removeEventListener('mousemove', handleMouseMove);
+      canvas.removeEventListener('touchstart', startDrawing);
+      canvas.removeEventListener('touchend', stopDrawing);
+      canvas.removeEventListener('touchmove', handleTouchMove);
     };
   }, []);
 
@@ -110,19 +119,19 @@ const ReferralRewards = () => {
   const [claimedReward, setClaimedReward] = useState(null);
   const toast = useToast();
 
-  const fetchStats = async () => {
-    try {
-      const { data } = await api.getReferralStats();
-      setStats(data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchStats();
+    let active = true;
+    api.getReferralStats()
+      .then(({ data }) => {
+        if (active) setStats(data);
+      })
+      .catch((err) => {
+        console.error(err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
   }, []);
 
   const handleClaim = async () => {

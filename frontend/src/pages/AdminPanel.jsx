@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, Mail, User2, Link2, MousePointerClick, Activity, Globe, Calendar, CheckCircle2, AlertCircle, Sparkles, Ban, CheckCircle, Search, TrendingUp, DollarSign, Eye, X, Flame, ExternalLink, Trash2, UserMinus } from 'lucide-react';
+import { Shield, User2, Link2, MousePointerClick, Globe, CheckCircle2, AlertCircle, Sparkles, Ban, CheckCircle, Search, TrendingUp, DollarSign, Eye, Flame } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 import * as api from '../api';
@@ -46,7 +46,7 @@ const AdminPanel = () => {
       await api.updateUserPlan(user.id, newPlan);
       setUsers(users.map(u => u.id === user.id ? { ...u, plan: newPlan } : u));
       toast(`User plan updated to ${newPlan.toUpperCase()}! ✨`, 'success');
-    } catch (err) {
+    } catch {
       toast('Failed to update user plan', 'error');
     }
   };
@@ -56,7 +56,7 @@ const AdminPanel = () => {
       await api.toggleUserBan(user.id);
       setUsers(users.map(u => u.id === user.id ? { ...u, is_banned: !u.is_banned } : u));
       toast(user.is_banned ? 'User unbanned' : 'User banned', 'success');
-    } catch (err) {
+    } catch {
       toast('Failed to update ban status', 'error');
     }
   };
@@ -66,7 +66,7 @@ const AdminPanel = () => {
       await api.toggleUserVerify(user.id);
       setUsers(users.map(u => u.id === user.id ? { ...u, is_verified: !u.is_verified } : u));
       toast('Verification status updated', 'success');
-    } catch (err) {
+    } catch {
       toast('Failed to update verification', 'error');
     }
   };
@@ -285,7 +285,7 @@ const AdminPanel = () => {
 
           {/* Mobile Users View */}
           <div className="md:hidden divide-y divide-white/5">
-            {users.map((u) => (
+            {filteredUsers.map((u) => (
               <div key={u.id} className="p-5 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-white/10 to-white/5 flex items-center justify-center font-bold text-white/60 flex-shrink-0">
@@ -333,7 +333,7 @@ const AdminPanel = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {links
+                {[...links]
                   .sort((a, b) => (b.clicks || 0) - (a.clicks || 0))
                   .slice(0, 5)
                   .map((l) => (
@@ -382,7 +382,7 @@ const AdminPanel = () => {
 
           {/* Mobile Links View */}
           <div className="md:hidden divide-y divide-white/5">
-            {links.map((l) => (
+            {[...links].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 5).map((l) => (
               <div key={l.id} className="p-5 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="p-2 bg-white/5 rounded-lg text-white/40 flex-shrink-0">

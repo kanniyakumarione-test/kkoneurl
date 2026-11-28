@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Zap, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -10,22 +10,29 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
 
   // 🔗 Capture Referral Code
-  const searchParams = new URLSearchParams(location.search);
-  const refCode = searchParams.get('ref');
-  if (refCode) {
-    localStorage.setItem('referral_code', refCode);
-  }
-  
-  const { loginWithGoogle } = useAuth();
+  useEffect(() => {
+    const searchParams = new URLSearchParams(location.search);
+    const refCode = searchParams.get('ref');
+    if (refCode) {
+      localStorage.setItem('referral_code', refCode);
+    }
+  }, [location.search]);
+
+  const { loginWithGoogle, user } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+
+  useEffect(() => {
+    if (user) {
+      navigate(pendingUrl ? '/links' : '/dashboard', { replace: true, state: pendingUrl ? { pendingUrl } : undefined });
+    }
+  }, [user, pendingUrl, navigate]);
 
   const handleGoogleLogin = async () => {
     setLoading(true);
     try {
       await loginWithGoogle();
       toast('Welcome back!', 'success');
-      navigate(pendingUrl ? '/links' : '/dashboard', { state: { pendingUrl } });
     } catch (err) {
       console.error(err);
       toast('Authentication failed', 'error');

@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BarChart3, Globe, Smartphone, Monitor, Tablet, TrendingUp, Sparkles, Lock, ChevronDown } from 'lucide-react';
+import { Globe, TrendingUp, Sparkles, Lock, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 import {
-  AreaChart, Area, BarChart, Bar, Cell,
+  AreaChart, Area,
   XAxis, YAxis, CartesianGrid, Tooltip
 } from 'recharts';
 
@@ -23,14 +23,7 @@ const Analytics = ({ links }) => {
   const [trendChartReady, setTrendChartReady] = useState(false);
   const [trendChartWidth, setTrendChartWidth] = useState(0);
 
-  useEffect(() => {
-    const id = searchParams.get('id');
-    if (id) {
-      setSelected(id);
-    } else if (safeLinks[0]) {
-      setSelected(safeLinks[0]._id || safeLinks[0].id);
-    }
-  }, [searchParams, safeLinks]);
+  const selectedId = selected || searchParams.get('id') || safeLinks[0]?._id || safeLinks[0]?.id || '';
 
   useEffect(() => {
     const el = trendChartRef.current;
@@ -48,7 +41,7 @@ const Analytics = ({ links }) => {
     return () => observer.disconnect();
   }, []);
 
-  const link = safeLinks.find(l => (l._id || l.id) === selected) || safeLinks[0];
+  const link = safeLinks.find(l => (l._id || l.id) === selectedId) || safeLinks[0];
 
   const { chartData, trend } = useMemo(() => {
     if (!link) return { chartData: [], trend: 0 };
@@ -102,16 +95,12 @@ const Analytics = ({ links }) => {
 
   if (!link) return <div className="p-20 text-center text-white/40 font-bold">No links to analyze.</div>;
 
-  const deviceStats = link.device_stats || link.deviceStats || { mobile: 0, desktop: 0, tablet: 0 };
   const geoStats = link.geo_stats || link.geoStats || {};
-  const browserStats = link.browser_stats || link.browserStats || {};
 
   const geoData = Object.entries(geoStats)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([country, clicks]) => ({ country, clicks }));
-
-  const browserData = Object.entries(browserStats).map(([name, value]) => ({ name, value }));
 
   return (
     <div className="space-y-8 animate-fade-in max-w-7xl">
@@ -134,7 +123,7 @@ const Analytics = ({ links }) => {
               {safeLinks.map(l => (
                 <button
                   key={l._id || l.id}
-                  className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-white/5 flex flex-col gap-0.5 ${(l._id || l.id) === selected ? 'bg-purple/10 text-purple-light border-l-2 border-purple' : 'text-white/60'}`}
+                  className={`w-full text-left px-4 py-3 text-sm transition-colors hover:bg-white/5 flex flex-col gap-0.5 ${(l._id || l.id) === selectedId ? 'bg-purple/10 text-purple-light border-l-2 border-purple' : 'text-white/60'}`}
                   onClick={() => {
                     setSelected(l._id || l.id);
                     setDropdownOpen(false);
@@ -219,7 +208,7 @@ const Analytics = ({ links }) => {
                 <p className="text-[10px] text-white/40 max-w-[200px]">Upgrade to Pro to see which countries your clicks are coming from.</p>
               </div>
               <button 
-                onClick={() => navigate('/settings')}
+                onClick={() => navigate('/upgrade')}
                 className="btn btn-primary !py-2 !px-6 text-[9px] font-black uppercase tracking-widest flex items-center gap-2"
               >
                 Upgrade <Sparkles size={10} />
@@ -227,7 +216,7 @@ const Analytics = ({ links }) => {
             </div>
           ) : null}
 
-          <div className={`space-y-4 ${profile?.plan !== 'pro' ? 'opacity-20 pointer-events-none select-none' : ''}`}>
+          <div className={`space-y-4 ${profile?.plan !== 'pro' && !isAdmin ? 'opacity-20 pointer-events-none select-none' : ''}`}>
             {geoData.length > 0 ? geoData.map((g, i) => (
               <div key={g.country}>
                 <div className="flex justify-between text-sm mb-2">

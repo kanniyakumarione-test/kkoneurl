@@ -34,8 +34,12 @@ const Terms = () => {
       <Helmet>
         <title>Terms of Service | KKOneURL Usage Guidelines</title>
         <meta name="description" content="Guidelines and terms for using the KKOneURL link management ecosystem. Professional protocols for secure link shortening." />
+        <link rel="canonical" href="https://kkoneurl.kanniyakumarione.com/terms" />
+        <meta property="og:url" content="https://kkoneurl.kanniyakumarione.com/terms" />
         <meta property="og:title" content="Terms of Service | KKOneURL Usage Guidelines" />
         <meta property="og:description" content="Guidelines and terms for using the KKOneURL link management ecosystem. Professional protocols for secure link shortening." />
+        <meta name="twitter:title" content="Terms of Service | KKOneURL Usage Guidelines" />
+        <meta name="twitter:description" content="Guidelines and terms for using the KKOneURL link management ecosystem. Professional protocols for secure link shortening." />
       </Helmet>
       {/* 🔮 Background Effects */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">

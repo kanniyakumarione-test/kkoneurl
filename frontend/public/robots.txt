@@ -9,7 +9,8 @@ Disallow: /analytics
 Disallow: /qr
 Disallow: /bio
 Disallow: /settings
-Disallow: /password-gate
+Disallow: /upgrade
+Disallow: /p/
 
 # Sitemaps
 Sitemap: https://kkoneurl.kanniyakumarione.com/sitemap.xml

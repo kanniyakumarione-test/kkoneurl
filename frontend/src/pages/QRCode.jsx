@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { QrCode, Download, Palette, Link2, Check, ChevronDown } from 'lucide-react';
+import { QrCode, Download, Palette, Check, ChevronDown } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
 const QR_SIZES = [128, 256, 512];
@@ -19,7 +19,7 @@ const getQRUrl = (text, size, fg, bg) => {
 const QRCode = ({ links }) => {
   const safeLinks = Array.isArray(links) ? links : [];
   const toast = useToast();
-  const [selected, setSelected] = useState(safeLinks[0]?._id || '');
+  const [selected, setSelected] = useState(safeLinks[0]?._id || safeLinks[0]?.id || '');
   const [size, setSize] = useState(256);
   const [style, setStyle] = useState(QR_STYLES[0]);
   const [useCustom, setUseCustom] = useState(false);
@@ -32,15 +32,21 @@ const QRCode = ({ links }) => {
   const qrSrc = getQRUrl(qrText, size, style.fg, style.bg);
 
   const handleDownload = async () => {
-    toast('Preparing download...', 'info');
-    const res = await fetch(qrSrc);
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `kkoneurl-qr-${size}.png`;
-    a.click();
-    toast('QR Code downloaded!', 'success');
+    try {
+      toast('Preparing download...', 'info');
+      const res = await fetch(qrSrc);
+      if (!res.ok) throw new Error('Failed to generate QR image');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kkoneurl-qr-${size}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('QR Code downloaded!', 'success');
+    } catch {
+      toast('Failed to download QR code', 'error');
+    }
   };
 
   return (

@@ -66,10 +66,13 @@ app.use('/api/referrals', require('./routes/referral.routes'));
 const supabase = require('./config/supabase');
 app.get('/api/public-stats', async (req, res) => {
   try {
-    const { count: totalLinks } = await supabase.from('links').select('*', { count: 'exact', head: true });
-    const { data: clicks } = await supabase.from('links').select('clicks');
-    const totalClicks = clicks.reduce((acc, curr) => acc + (curr.clicks || 0), 0);
-    const { count: activeUsers } = await supabase.from('users').select('*', { count: 'exact', head: true });
+    const { count: totalLinks, error: countErr } = await supabase.from('links').select('*', { count: 'exact', head: true });
+    if (countErr) throw countErr;
+    const { data: clicks, error: clicksErr } = await supabase.from('links').select('clicks');
+    if (clicksErr) throw clicksErr;
+    const totalClicks = (clicks || []).reduce((acc, curr) => acc + (curr.clicks || 0), 0);
+    const { count: activeUsers, error: usersErr } = await supabase.from('users').select('*', { count: 'exact', head: true });
+    if (usersErr) throw usersErr;
     
     res.json({
       totalLinks: totalLinks || 0,
@@ -97,7 +100,7 @@ app.get('/:code', async (req, res, next) => {
   if (req.path.startsWith('/api')) return next();
   if (code.includes('.') || code === '404') return next();
 
-  const systemRoutes = ['dashboard', 'links', 'analytics', 'qr', 'bio', 'settings', 'login'];
+  const systemRoutes = ['dashboard', 'links', 'analytics', 'qr', 'bio', 'settings', 'login', 'register', 'privacy', 'terms', 'api-docs', 'upgrade', 'admin', 'p'];
   if (systemRoutes.includes(code) || code.startsWith('@')) {
     return res.redirect(`https://kkoneurl.kanniyakumarione.com/${code}`);
   }

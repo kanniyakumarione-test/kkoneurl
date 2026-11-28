@@ -15,7 +15,7 @@ const MoveToBundleModal = ({ link, onClose, onUpdate }) => {
       try {
         const { data } = await api.fetchBundles();
         setBundles(data);
-      } catch (err) {
+      } catch {
         toast('Failed to load bundles', 'error');
       } finally {
         setLoading(false);
@@ -30,7 +30,7 @@ const MoveToBundleModal = ({ link, onClose, onUpdate }) => {
       toast('Link moved to bundle! 📦', 'success');
       onUpdate();
       onClose();
-    } catch (err) {
+    } catch {
       toast('Move failed', 'error');
     }
   };
@@ -43,7 +43,7 @@ const MoveToBundleModal = ({ link, onClose, onUpdate }) => {
       setShowCreate(false);
       setNewBundle({ name: '', color: '#6c63ff' });
       toast('Bundle created!', 'success');
-    } catch (err) {
+    } catch {
       toast('Create failed', 'error');
     }
   };

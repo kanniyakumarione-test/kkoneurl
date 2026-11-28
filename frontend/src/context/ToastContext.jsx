@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useCallback } from 'react';
-import { CheckCircle, XCircle, Info, X, Zap } from 'lucide-react';
+import { CheckCircle, XCircle, X, Zap } from 'lucide-react';
 
 const ToastContext = createContext(null);
 

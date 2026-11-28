@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { Lock, ArrowRight, Zap, Eye, EyeOff, ShieldAlert } from 'lucide-react';
+import { getBackendRootUrl } from '../api';
 
 const PasswordGate = () => {
   const { code } = useParams();
@@ -11,14 +13,17 @@ const PasswordGate = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!password) return;
-    
-    // Redirect to the same short link but with the password in query
-    // The backend will now verify it and allow redirection
-    window.location.href = `/${code}?password=${encodeURIComponent(password)}`;
+
+    const backendRoot = getBackendRootUrl();
+    window.location.href = `${backendRoot}/${code}?password=${encodeURIComponent(password)}`;
   };
 
   return (
     <div className="min-h-screen bg-bg-primary flex items-center justify-center p-6 relative overflow-hidden text-[#f0f0ff]">
+      <Helmet>
+        <title>Protected Link | KKOneURL</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
       {/* Orbs */}
       <div className="absolute top-[-100px] left-[-100px] w-80 h-80 bg-purple/10 rounded-full blur-[100px]" />
       <div className="absolute bottom-[-100px] right-[-100px] w-80 h-80 bg-cyan/10 rounded-full blur-[100px]" />

@@ -85,7 +85,8 @@ exports.updateUserPlan = async (req, res) => {
 exports.toggleUserBan = async (req, res) => {
   try {
     const { id } = req.params;
-    const { data: user } = await supabase.from('users').select('is_banned').eq('id', id).single();
+    const { data: user, error: fetchError } = await supabase.from('users').select('is_banned').eq('id', id).single();
+    if (fetchError || !user) return res.status(404).json({ message: 'User not found' });
     const { error } = await supabase.from('users').update({ is_banned: !user.is_banned }).eq('id', id);
     if (error) throw error;
     res.json({ success: true, is_banned: !user.is_banned });
@@ -98,7 +99,8 @@ exports.toggleUserBan = async (req, res) => {
 exports.toggleUserVerify = async (req, res) => {
   try {
     const { id } = req.params;
-    const { data: user } = await supabase.from('users').select('is_verified').eq('id', id).single();
+    const { data: user, error: fetchError } = await supabase.from('users').select('is_verified').eq('id', id).single();
+    if (fetchError || !user) return res.status(404).json({ message: 'User not found' });
     const { error } = await supabase.from('users').update({ is_verified: !user.is_verified }).eq('id', id);
     if (error) throw error;
     res.json({ success: true, is_verified: !user.is_verified });

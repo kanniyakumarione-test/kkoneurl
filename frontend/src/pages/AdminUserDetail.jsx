@@ -2,11 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   Shield, Mail, User2, Link2, MousePointerClick, 
-  Activity, Globe, Calendar, CheckCircle2, 
-  AlertCircle, Sparkles, Ban, CheckCircle, 
-  Search, TrendingUp, DollarSign, Eye, X, 
-  Flame, ExternalLink, Trash2, UserMinus, 
-  ChevronLeft, ArrowLeft
+  Activity, Globe, Sparkles, Ban, CheckCircle, ExternalLink, Trash2, UserMinus, ArrowLeft
 } from 'lucide-react';
 import * as api from '../api';
 import { useToast } from '../context/ToastContext';
@@ -44,7 +40,7 @@ const AdminUserDetail = () => {
         const totalClicks = filteredLinks.reduce((sum, l) => sum + (l.clicks || 0), 0);
         setStats({ totalLinks: filteredLinks.length, totalClicks });
 
-      } catch (err) {
+      } catch {
         toast('Failed to load user management data', 'error');
       } finally {
         setLoading(false);
@@ -60,7 +56,7 @@ const AdminUserDetail = () => {
       await api.adminDeleteUser(id);
       toast('User purged successfully!', 'success');
       navigate('/admin');
-    } catch (err) {
+    } catch {
       toast('Failed to delete user', 'error');
     }
   };
@@ -68,11 +64,16 @@ const AdminUserDetail = () => {
   const handleDeleteLink = async (linkId) => {
     if (!window.confirm('Delete this link?')) return;
     try {
+      const deletedLink = userLinks.find(l => l.id === linkId);
       await api.adminDeleteLink(linkId);
       setUserLinks(prev => prev.filter(l => l.id !== linkId));
-      setStats(prev => ({ ...prev, totalLinks: prev.totalLinks - 1 }));
+      setStats(prev => ({
+        ...prev,
+        totalLinks: Math.max(0, prev.totalLinks - 1),
+        totalClicks: Math.max(0, prev.totalClicks - (deletedLink?.clicks || 0))
+      }));
       toast('Link removed from system', 'success');
-    } catch (err) {
+    } catch {
       toast('Failed to delete link', 'error');
     }
   };
@@ -82,7 +83,7 @@ const AdminUserDetail = () => {
       await api.toggleUserVerify(id);
       setUser(prev => ({ ...prev, is_verified: !prev.is_verified }));
       toast('Verification status updated', 'success');
-    } catch (err) {
+    } catch {
       toast('Failed to update verification', 'error');
     }
   };
@@ -92,7 +93,7 @@ const AdminUserDetail = () => {
       await api.toggleUserBan(id);
       setUser(prev => ({ ...prev, is_banned: !prev.is_banned }));
       toast(user.is_banned ? 'User unbanned' : 'User banned', 'success');
-    } catch (err) {
+    } catch {
       toast('Failed to update ban status', 'error');
     }
   };

@@ -232,7 +232,7 @@ const BioPage = ({ bioPage, setBioPage }) => {
                         <p className="text-xs text-white/30 max-w-xs mx-auto">Embed YouTube videos and Spotify tracks directly onto your bio page to engage your audience.</p>
                       </div>
                       <button 
-                        onClick={() => navigate('/settings')}
+                        onClick={() => navigate('/upgrade')}
                         className="btn btn-primary !py-2.5 !px-6 text-[10px] font-black uppercase tracking-widest flex items-center gap-2"
                       >
                         Upgrade to Pro <Sparkles size={12} />
@@ -266,11 +266,16 @@ const BioPage = ({ bioPage, setBioPage }) => {
                             <button className="btn btn-primary flex-1 !py-3 font-black text-[10px] uppercase" onClick={() => {
                               const { type, url } = newEmbed;
                               if (!url) return;
-                              let id = type === 'youtube' ? url.split('v=')[1]?.split('&')[0] || url.split('/').pop() : url.split('/track/')[1]?.split('?')[0];
-                              if (id) {
+                              const rawId = type === 'youtube'
+                                ? (url.split('v=')[1]?.split('&')[0] || url.split('/').pop()?.split('?')[0])
+                                : url.split('/track/')[1]?.split('?')[0];
+                              const id = rawId?.trim();
+                              if (id && /^[a-zA-Z0-9_-]+$/.test(id)) {
                                 setBioPage(prev => ({ ...prev, embeds: [...(prev.embeds || []), { type, id }] }));
                                 setShowAddEmbed(false);
                                 setNewEmbed({ type: 'youtube', url: '' });
+                              } else {
+                                toast('Please paste a valid YouTube or Spotify URL', 'error');
                               }
                             }}>Add Embed</button>
                           </div>
@@ -347,12 +352,12 @@ const BioPage = ({ bioPage, setBioPage }) => {
                               <input 
                                 type="color" 
                                 className="w-12 h-12 rounded-xl bg-transparent border-0 cursor-pointer flex-shrink-0" 
-                                value={bioPage.customBg.startsWith('#') ? bioPage.customBg : '#000000'} 
+                                value={(bioPage.customBg || '').startsWith('#') ? bioPage.customBg : '#000000'} 
                                 onChange={e => setBioPage({...bioPage, customBg: e.target.value})} 
                               />
                               <input 
                                 className="input font-mono text-xs flex-1" 
-                                value={bioPage.customBg} 
+                                value={bioPage.customBg || ''} 
                                 onChange={e => setBioPage({...bioPage, customBg: e.target.value})} 
                                 placeholder="hex, rgb, or linear-gradient..."
                               />

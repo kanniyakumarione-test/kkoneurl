@@ -16,7 +16,7 @@ const resolveApiBaseUrl = () => {
       }
 
       return raw;
-    } catch (_) {
+    } catch {
       return fallbackProd;
     }
   }
@@ -35,6 +35,8 @@ const resolveApiBaseUrl = () => {
 
   return fallbackProd;
 };
+
+export const getBackendRootUrl = () => resolveApiBaseUrl().replace(/\/api\/?$/, '');
 
 const API = axios.create({
   baseURL: resolveApiBaseUrl(),
@@ -100,5 +102,6 @@ export const redeemPromoCode = (code) => API.post('/referrals/redeem', { code })
 // Payments
 export const createRazorpayOrder = (amount, userId) => API.post('/payments/razorpay-order', { amount, userId });
 export const verifyRazorpayPayment = (paymentData) => API.post('/payments/razorpay-verify', paymentData);
+export const verifyPayPalSubscription = (subscriptionId) => API.post('/payments/paypal-verify', { subscriptionId });
 
 export default API;

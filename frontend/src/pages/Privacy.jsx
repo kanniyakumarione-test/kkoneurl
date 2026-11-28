@@ -34,8 +34,12 @@ const Privacy = () => {
       <Helmet>
         <title>Privacy Protocol | KKOneURL Security Center</title>
         <meta name="description" content="KKOneURL's commitment to data security and user privacy. Learn how we protect your link data and analytics." />
+        <link rel="canonical" href="https://kkoneurl.kanniyakumarione.com/privacy" />
+        <meta property="og:url" content="https://kkoneurl.kanniyakumarione.com/privacy" />
         <meta property="og:title" content="Privacy Protocol | KKOneURL Security Center" />
         <meta property="og:description" content="KKOneURL's commitment to data security and user privacy. Learn how we protect your link data and analytics." />
+        <meta name="twitter:title" content="Privacy Protocol | KKOneURL Security Center" />
+        <meta name="twitter:description" content="KKOneURL's commitment to data security and user privacy. Learn how we protect your link data and analytics." />
       </Helmet>
       {/* 🔮 Background Effects */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">

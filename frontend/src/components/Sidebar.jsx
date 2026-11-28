@@ -1,7 +1,7 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Link2, BarChart3, QrCode,
-  Users, Settings, Zap, ChevronRight, X, LogOut, Shield, Sparkles
+  Users, Settings, Zap, ChevronRight, X, LogOut, Shield, Sparkles, AlertTriangle
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext';
@@ -26,8 +26,9 @@ const Sidebar = ({ open, onClose, links = [] }) => {
   const visibleNavItems = isAdmin ? [...navItems, adminNavItem] : navItems;
 
   const linkCount = links.length;
-  const linkLimit = 100;
-  const percentage = Math.min((linkCount / linkLimit) * 100, 100);
+  const isProOrAdmin = profile?.plan === 'pro' || isAdmin;
+  const linkLimit = profile?.linkLimit || 100;
+  const percentage = isProOrAdmin ? 100 : Math.min((linkCount / linkLimit) * 100, 100);
 
   return (
     <>
@@ -75,8 +76,12 @@ const Sidebar = ({ open, onClose, links = [] }) => {
           <div className="bg-bg-card border border-white/5 p-4 rounded-2xl">
 
             <div className="flex items-center justify-between mb-3">
-              <span className="text-[10px] font-black uppercase tracking-widest text-purple-light">Free Plan</span>
-              <span className="text-[10px] text-white/30 font-bold">{linkCount}/{linkLimit} links</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-purple-light">
+                {isAdmin ? 'Admin' : profile?.plan === 'pro' ? 'Pro Plan' : 'Free Plan'}
+              </span>
+              <span className="text-[10px] text-white/30 font-bold">
+                {isProOrAdmin ? `${linkCount}/∞ links` : `${linkCount}/${linkLimit} links`}
+              </span>
             </div>
             <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
               <div 
@@ -146,9 +151,9 @@ const Sidebar = ({ open, onClose, links = [] }) => {
             </div>
             <button 
               className="p-2 text-white/20 hover:text-pink hover:scale-125 transition-all"
-              onClick={(e) => {
+              onClick={async (e) => {
                 e.stopPropagation();
-                logout();
+                await logout();
                 navigate('/login');
               }}
             >

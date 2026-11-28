@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import { ExternalLink, Zap, Camera, Code, Share2, Play, Briefcase } from 'lucide-react';
 import * as api from '../api';
 
@@ -20,6 +21,18 @@ const SOCIAL_ICONS = {
   youtube: <Play size={20} />,
   linkedin: <Briefcase size={20} />,
 };
+
+const getSafeUrl = (value) => {
+  if (typeof value !== 'string') return null;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+};
+
+const isSafeEmbedId = (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]+$/.test(id);
 
 const PublicBio = () => {
   const { username } = useParams();
@@ -63,12 +76,26 @@ const PublicBio = () => {
   const t = THEMES[bio.theme] || THEMES['dark-purple'];
   const bgStyle = isCustom ? { background: bio.customBg } : {};
   const accentColor = isCustom ? bio.customAccent : undefined;
+  const cleanHandle = username?.startsWith('@') ? username.substring(1) : username;
+  const bioTitle = `${bio.displayName || `@${cleanHandle}`} | KKOneURL`;
+  const bioDesc = bio.bio || `Check out ${bio.displayName || `@${cleanHandle}`}'s links on KKOneURL.`;
+  const bioUrl = `https://kkoneurl.kanniyakumarione.com/@${cleanHandle}`;
 
   return (
     <div 
       className={`min-h-screen w-full flex justify-center py-20 px-6 ${!isCustom ? `${t.bg} bg-gradient-to-br ${t.grad}` : ''} text-white transition-colors duration-500`}
       style={bgStyle}
     >
+      <Helmet>
+        <title>{bioTitle}</title>
+        <meta name="description" content={bioDesc} />
+        <link rel="canonical" href={bioUrl} />
+        <meta property="og:url" content={bioUrl} />
+        <meta property="og:title" content={bioTitle} />
+        <meta property="og:description" content={bioDesc} />
+        <meta name="twitter:title" content={bioTitle} />
+        <meta name="twitter:description" content={bioDesc} />
+      </Helmet>
       <div className="w-full max-w-xl flex flex-col items-center">
         {/* Avatar */}
         <div 
@@ -85,35 +112,42 @@ const PublicBio = () => {
 
         {/* Social Icons Bar */}
         <div className="flex gap-4 mb-10">
-          {Object.entries(bio.socialLinks).map(([platform, url]) => url && (
-            <a key={platform} href={url} target="_blank" rel="noreferrer" className={`w-12 h-12 rounded-full flex items-center justify-center ${t.btn} transition-all hover:scale-110`} style={isCustom ? { color: accentColor } : {}}>
-              {SOCIAL_ICONS[platform] || platform[0].toUpperCase()}
-            </a>
-          ))}
+          {Object.entries(bio.socialLinks).map(([platform, url]) => {
+            const safeUrl = getSafeUrl(url);
+            return safeUrl ? (
+              <a key={platform} href={safeUrl} target="_blank" rel="noopener noreferrer" className={`w-12 h-12 rounded-full flex items-center justify-center ${t.btn} transition-all hover:scale-110`} style={isCustom ? { color: accentColor } : {}}>
+                {SOCIAL_ICONS[platform] || platform[0].toUpperCase()}
+              </a>
+            ) : null;
+          })}
         </div>
 
         {/* Links */}
         <div className="w-full space-y-4 mb-10">
-          {bio.links.map(link => (
-            <a
-              key={link.id}
-              href={link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`group block p-5 rounded-[2rem] border transition-all hover:scale-[1.02] active:scale-[0.98] ${t.btn}`}
-              style={{ borderColor: isCustom ? `${accentColor}40` : (!t.glass && !t.neo ? `${link.color}40` : undefined) }}
-            >
-              <div className="flex items-center gap-5">
-                <span className="text-2xl">{link.icon}</span>
-                <span className="flex-1 font-bold text-lg">{link.label}</span>
-                <ExternalLink size={18} className="opacity-0 group-hover:opacity-40 transition-opacity" />
-              </div>
-            </a>
-          ))}
+          {bio.links.map(link => {
+            const safeUrl = getSafeUrl(link.url);
+            if (!safeUrl) return null;
+            return (
+              <a
+                key={link.id}
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`group block p-5 rounded-[2rem] border transition-all hover:scale-[1.02] active:scale-[0.98] ${t.btn}`}
+                style={{ borderColor: isCustom ? `${accentColor}40` : (!t.glass && !t.neo ? `${link.color}40` : undefined) }}
+              >
+                <div className="flex items-center gap-5">
+                  <span className="text-2xl">{link.icon}</span>
+                  <span className="flex-1 font-bold text-lg">{link.label}</span>
+                  <ExternalLink size={18} className="opacity-0 group-hover:opacity-40 transition-opacity" />
+                </div>
+              </a>
+            );
+          })}
         </div>
 
         {/* Embeds (YouTube / Spotify) */}
-        {bio.embeds.map((embed, i) => (
+        {bio.embeds.map((embed, i) => isSafeEmbedId(embed.id) ? (
           <div key={i} className="w-full aspect-video rounded-3xl overflow-hidden mb-10 shadow-2xl border border-white/10">
             {embed.type === 'youtube' ? (
               <iframe className="w-full h-full" src={`https://www.youtube.com/embed/${embed.id}`} title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen></iframe>
@@ -121,7 +155,7 @@ const PublicBio = () => {
               <iframe className="w-full h-full" src={`https://open.spotify.com/embed/track/${embed.id}`} frameBorder="0" allowtransparency="true" allow="encrypted-media"></iframe>
             ) : null}
           </div>
-        ))}
+        ) : null)}
 
 
         <div className="flex items-center gap-3 opacity-30 font-black text-[10px] uppercase tracking-[0.3em] pb-10" style={isCustom ? { color: accentColor } : {}}>

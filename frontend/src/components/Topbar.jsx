@@ -1,4 +1,4 @@
-import { Bell, Menu, Plus, Search, X, Check, Clock, Shield, TrendingUp, Zap } from 'lucide-react';
+import { Bell, Menu, Plus, Search, X, Clock, Shield, TrendingUp, Zap } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import * as api from '../api';
 

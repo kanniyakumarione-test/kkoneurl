@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { X, Link2, Lock, Clock, Tag, Globe, Smartphone, Zap, Check, Eye, EyeOff, Sparkles } from 'lucide-react';
+import { X, Link2, Lock, Clock, Globe, Smartphone, Zap, Check, Eye, EyeOff, Sparkles } from 'lucide-react';
 
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
-import { generateId, generateSlug } from '../store/linksStore';
 
 
 const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
@@ -21,6 +20,11 @@ const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
     password: '',
     expiresAt: '',
     tags: '',
+    iosUrl: '',
+    androidUrl: '',
+    abEnabled: false,
+    urlB: '',
+    abSplit: 50,
   });
 
   const handleCreate = async () => {
@@ -42,13 +46,13 @@ const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
         ab_test: {
           enabled: form.abEnabled,
           url_b: form.urlB,
-          split: form.abSplit
+          split: Number(form.abSplit) || 50
         }
       });
       
       setCreatedLink(newLink);
       setStep(2);
-    } catch (err) {
+    } catch {
       // Toast handled in App.jsx
     } finally {
       setLoading(false);

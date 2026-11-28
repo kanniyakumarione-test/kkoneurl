@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { Save, User, Bell, Shield, Trash2, LogOut, AlertTriangle, CheckCircle, Eye, EyeOff, Zap, Copy, BarChart3, CreditCard, Sparkles, ArrowUpRight, Gift } from 'lucide-react';
+import { Save, User, Bell, Shield, Trash2, LogOut, AlertTriangle, Eye, EyeOff, Zap, Copy, BarChart3, CreditCard, ArrowUpRight, Gift } from 'lucide-react';
 
 
 import { useToast } from '../context/ToastContext';
@@ -36,11 +36,12 @@ const SettingsRow = ({ label, desc, children }) => (
 const Settings = () => {
   const toast = useToast();
   const navigate = useNavigate();
-  const { logout, refreshProfile, profile, isAdmin } = useAuth();
+  const { logout, refreshProfile, isAdmin } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [showPasswordFields, setShowPasswordFields] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
@@ -83,7 +84,7 @@ const Settings = () => {
           const days = Math.ceil((thirtyDaysInMs - (now - lastChanged)) / (24 * 60 * 60 * 1000));
           setPasswordLock(days);
         }
-      } catch (err) {
+      } catch {
         toast('Failed to load settings', 'error');
       } finally {
         setLoading(false);
@@ -104,7 +105,7 @@ const Settings = () => {
       });
       refreshProfile(); // 🔄 Sync globally
       toast('Settings updated successfully! ✨', 'success');
-    } catch (err) {
+    } catch {
       toast('Failed to update settings', 'error');
     } finally {
       setSaving(false);
@@ -116,7 +117,7 @@ const Settings = () => {
       await api.deleteAccount();
       toast('Account deleted. We hope to see you again!', 'success');
       logout();
-    } catch (err) {
+    } catch {
       toast('Failed to delete account', 'error');
     }
   };
@@ -222,7 +223,7 @@ const Settings = () => {
 
         <SettingsRow 
           label="Current Plan" 
-          desc={form.plan === 'pro' ? `Premium access active until ${new Date(form.proUntil).toLocaleDateString()}` : "Upgrade to unlock custom domains, advanced analytics, and more."}
+          desc={form.plan === 'pro' ? (form.proUntil ? `Premium access active until ${new Date(form.proUntil).toLocaleDateString()}` : 'Premium Pro access is active.') : "Upgrade to unlock custom domains, advanced analytics, and more."}
         >
           <div className="flex items-center gap-3">
             <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest ${form.plan === 'pro' ? 'bg-purple/20 text-purple-light border border-purple/30' : 'bg-white/5 text-white/40 border border-white/5'}`}>
@@ -287,7 +288,7 @@ const Settings = () => {
                       setForm(prev => ({...prev, apiKey: data.apiKey}));
                       toast('New API Key generated! 🔑', 'success');
                       setShowApiKey(true);
-                    } catch (err) {
+                    } catch {
                       toast('Failed to generate key', 'error');
                     }
                   }}
@@ -341,7 +342,7 @@ const Settings = () => {
               <p className="text-xs text-white/30 max-w-xs mx-auto">Automate your link shortening with our powerful API. Upgrade to Pro to generate your unique API key.</p>
             </div>
             <button 
-              onClick={() => document.getElementById('subscription-section')?.scrollIntoView({ behavior: 'smooth' })}
+              onClick={() => navigate('/upgrade')}
               className="text-[10px] font-black uppercase tracking-widest text-purple-light hover:text-white transition-all flex items-center gap-2"
             >
               Learn More <ArrowUpRight size={12} />
@@ -411,7 +412,7 @@ const Settings = () => {
               <button 
                 onClick={() => {
                   setShowPasswordFields(false);
-                  setPasswordForm({ current: '', new: '' });
+                  setPasswordForm({ old: '', new: '' });
                 }}
                 className="text-xs font-bold uppercase tracking-widest text-white/40 hover:text-white transition-colors px-4"
               >
@@ -456,14 +457,22 @@ const Settings = () => {
               <div className="p-3 rounded-full bg-pink/10"><AlertTriangle size={32} /></div>
               <h3 className="text-2xl font-black tracking-tight">Are you absolutely sure?</h3>
             </div>
-            <p className="text-white/60 mb-8 leading-relaxed">
+            <p className="text-white/60 mb-4 leading-relaxed">
               This action is permanent. You will lose all your links and analytics data. Type <strong>DELETE</strong> below to confirm.
             </p>
+            <input
+              type="text"
+              className="input w-full mb-6 !bg-bg-secondary border-pink/30"
+              placeholder="Type DELETE"
+              value={deleteConfirmText}
+              onChange={(e) => setDeleteConfirmText(e.target.value)}
+            />
             <div className="flex gap-3">
-              <button onClick={() => setShowDeleteModal(false)} className="btn btn-secondary flex-1">Cancel</button>
+              <button onClick={() => { setShowDeleteModal(false); setDeleteConfirmText(''); }} className="btn btn-secondary flex-1">Cancel</button>
               <button 
                 onClick={handleDeleteAccount}
-                className="btn bg-pink text-white flex-1 hover:bg-pink/80"
+                disabled={deleteConfirmText !== 'DELETE'}
+                className={`btn bg-pink text-white flex-1 hover:bg-pink/80 ${deleteConfirmText !== 'DELETE' ? 'opacity-40 cursor-not-allowed' : ''}`}
               >
                 Delete Account
               </button>

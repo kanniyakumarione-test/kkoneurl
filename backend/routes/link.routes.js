@@ -9,6 +9,10 @@ const controller = require('../controllers/link.controller');
 router.get('/stats/global', controller.getGlobalStats);
 router.get('/:code', controller.redirectUrl);
 
+// 🚀 Developer API (Using API Key - must be before `protect` middleware)
+const apiKeyAuth = require('../middleware/apiKeyAuth');
+router.post('/api/v1/shorten', apiKeyAuth, controller.shortenUrl);
+
 // Protected routes
 router.use(protect);
 router.get('/', controller.getLinks);
@@ -16,9 +20,5 @@ router.post('/shorten', controller.shortenUrl);
 router.get('/:id/analytics', controller.getLinkAnalytics);
 router.delete('/:id', controller.deleteLink);
 router.patch('/:id/toggle', controller.toggleStatus);
-
-// 🚀 Developer API (Using API Key)
-const apiKeyAuth = require('../middleware/apiKeyAuth');
-router.post('/api/v1/shorten', apiKeyAuth, controller.shortenUrl);
 
 module.exports = router;

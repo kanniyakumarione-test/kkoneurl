@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { auth, googleProvider } from '../lib/firebase';
-import { signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged, getRedirectResult } from 'firebase/auth';
+import { signInWithPopup, signInWithRedirect, signOut, onIdTokenChanged, getRedirectResult } from 'firebase/auth';
 import * as api from '../api';
 
 const AuthContext = createContext();
@@ -23,6 +23,7 @@ export const AuthProvider = ({ children }) => {
         settings: data.settings,
         plan: data.plan || 'free',
         proUntil: data.pro_until,
+        linkLimit: data.link_limit || 100,
         isAdmin: data.is_admin === true
 
       });
@@ -32,31 +33,22 @@ export const AuthProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    // Check for redirect result and restore state if available
-    getRedirectResult(auth)
-      .then(async (result) => {
-        if (result?.user) {
-          setUser(result.user);
-          const token = await result.user.getIdToken();
-          localStorage.setItem('token', token);
-          await loadProfile();
-        }
-      })
-      .catch((error) => {
-        console.error('Redirect Sign-In Error:', error.code, error.message);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    getRedirectResult(auth).catch((error) => {
+      console.error('Redirect Sign-In Error:', error.code, error.message);
+    });
 
-    // Listen for changes on auth state
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    let lastLoadedUid = null;
+    const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         setUser(firebaseUser);
         const token = await firebaseUser.getIdToken();
         localStorage.setItem('token', token);
-        await loadProfile();
+        if (lastLoadedUid !== firebaseUser.uid) {
+          lastLoadedUid = firebaseUser.uid;
+          await loadProfile();
+        }
       } else {
+        lastLoadedUid = null;
         setUser(null);
         setProfile(null);
         localStorage.removeItem('token');
@@ -89,7 +81,7 @@ export const AuthProvider = ({ children }) => {
   // 🛡️ Subscription Expiry Check (3 days before)
   const isExpiringSoon = () => {
     if (profile?.plan !== 'pro' || !profile?.proUntil) return false;
-    const expiry = new Date(profile.pro_until || profile.proUntil);
+    const expiry = new Date(profile.proUntil);
     const now = new Date();
     const threeDaysInMs = 3 * 24 * 60 * 60 * 1000;
     return (expiry - now) > 0 && (expiry - now) < threeDaysInMs;

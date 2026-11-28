@@ -17,7 +17,26 @@ const apiKeyAuth = async (req, res, next) => {
     return res.status(401).json({ message: 'Invalid API key' });
   }
 
-  req.user = user;
+  if (user.is_banned) {
+    return res.status(403).json({ message: 'Your account has been suspended.' });
+  }
+
+  let plan = user.plan || 'free';
+  if (plan === 'pro' && user.pro_until && new Date(user.pro_until) < new Date()) {
+    await supabase.from('users').update({ plan: 'free' }).eq('id', user.id);
+    plan = 'free';
+  }
+
+  req.user = {
+    id: user.id,
+    email: user.email,
+    name: user.display_name,
+    avatar: user.avatar,
+    isAdmin: user.is_admin === true,
+    plan,
+    linkLimit: user.link_limit || 100,
+    referralCode: user.referral_code
+  };
   next();
 };
 

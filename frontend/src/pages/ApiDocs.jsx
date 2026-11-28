@@ -1,5 +1,5 @@
 
-import { Zap, ArrowLeft, Copy, Terminal, Code2, Globe, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Copy, Terminal, Code2, Globe, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -45,8 +45,12 @@ const ApiDocs = () => {
       <Helmet>
         <title>Developer Hub | KKOneURL API Documentation</title>
         <meta name="description" content="Full API documentation for KKOneURL. Integrate professional link shortening and analytics directly into your own applications." />
+        <link rel="canonical" href="https://kkoneurl.kanniyakumarione.com/api-docs" />
+        <meta property="og:url" content="https://kkoneurl.kanniyakumarione.com/api-docs" />
         <meta property="og:title" content="Developer Hub | KKOneURL API Documentation" />
         <meta property="og:description" content="Full API documentation for KKOneURL. Integrate professional link shortening and analytics directly into your own applications." />
+        <meta name="twitter:title" content="Developer Hub | KKOneURL API Documentation" />
+        <meta name="twitter:description" content="Full API documentation for KKOneURL. Integrate professional link shortening and analytics directly into your own applications." />
       </Helmet>
       {/* 🔮 Background Effects */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">

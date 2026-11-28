@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sparkles, Check, CreditCard, ArrowRight, Zap, Shield, BarChart3, Globe, Crown, Globe2, IndianRupee, MousePointer2, Rocket, Lock } from 'lucide-react';
+import { Sparkles, CreditCard, Zap, Shield, BarChart3, Globe, Crown, Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PayPalButtons } from '@paypal/react-paypal-js';
@@ -13,9 +13,13 @@ const Upgrade = () => {
 
   const handleRazorpayPayment = async () => {
     try {
+      if (!window.Razorpay) {
+        toast('Payment gateway failed to load. Please refresh.', 'error');
+        return;
+      }
       setLoading(true);
       const amount = 399;
-      const userId = profile?.id || user?.id;
+      const userId = profile?.id || user?.uid;
       const { data: order } = await api.createRazorpayOrder(amount, userId);
 
       const options = {
@@ -27,14 +31,18 @@ const Upgrade = () => {
         image: '/favicon.svg',
         order_id: order.id,
         handler: async function (response) {
-          toast('Payment successful! 🚀', 'success');
-          await api.verifyRazorpayPayment({
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_signature: response.razorpay_signature,
-            userId: userId
-          });
-          refreshProfile();
+          try {
+            await api.verifyRazorpayPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              userId: userId
+            });
+            await refreshProfile();
+            toast('Payment successful! Pro activated 🚀', 'success');
+          } catch {
+            toast('Payment verification failed. Contact support if charged.', 'error');
+          }
         },
         prefill: { name: profile?.displayName || '', email: user?.email || '' },
         theme: { color: '#8B5CF6' },
@@ -42,7 +50,7 @@ const Upgrade = () => {
 
       const rzp = new window.Razorpay(options);
       rzp.open();
-    } catch (err) {
+    } catch {
       toast('Payment Failed', 'error');
     } finally {
       setLoading(false);
@@ -58,7 +66,7 @@ const Upgrade = () => {
         <h1 className="text-6xl font-black tracking-tighter mb-4 text-white">Elite Pro Active</h1>
         <p className="text-white/40 text-xl font-medium mb-12">Your account is fully upgraded. Enjoy the freedom.</p>
         <div className="inline-flex items-center gap-3 px-10 py-5 bg-white/5 rounded-full border border-white/10 text-purple-light font-black text-xs uppercase tracking-[0.3em]">
-           Valid until {new Date(profile.pro_until).toLocaleDateString()}
+           {profile.proUntil ? `Valid until ${new Date(profile.proUntil).toLocaleDateString()}` : 'Active Pro Plan'}
         </div>
       </div>
     );
@@ -156,12 +164,17 @@ const Upgrade = () => {
                     createSubscription={(data, actions) => {
                       return actions.subscription.create({
                         plan_id: 'P-6XB22278MB2849041NICLVSA',
-                        custom_id: profile?.id || user?.id
+                        custom_id: profile?.id || user?.uid
                       });
                     }}
-                    onApprove={() => {
-                      toast('Global Pro Activated!', 'success');
-                      refreshProfile();
+                    onApprove={async (data) => {
+                      try {
+                        await api.verifyPayPalSubscription(data.subscriptionID);
+                        await refreshProfile();
+                        toast('Global Pro Activated!', 'success');
+                      } catch {
+                        toast('PayPal verification failed. Contact support if charged.', 'error');
+                      }
                     }}
                   />
                 </div>

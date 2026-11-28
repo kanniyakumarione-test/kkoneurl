@@ -1,5 +1,6 @@
 const supabase = require('../config/supabase');
 const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'aigenerator2k@gmail.com').toLowerCase();
 
 const generateToken = (id) => {
@@ -19,8 +20,8 @@ exports.register = async (req, res) => {
     const { data: user, error } = await supabase
       .from('users')
       .insert([{ 
-        email, 
-        password, 
+        email,
+        password: password ? await bcrypt.hash(password, 10) : null,
         display_name: displayName, 
         is_admin: (email || '').toLowerCase() === ADMIN_EMAIL,
         referral_code: Math.random().toString(36).substring(2, 10).toUpperCase(),
@@ -44,9 +45,10 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const { data: user, error } = await supabase.from('users').select('*').eq('email', email).eq('password', password).single();
-    
-    if (error || !user) return res.status(401).json({ message: 'Invalid credentials' });
+    const { data: user, error } = await supabase.from('users').select('*').eq('email', email).single();
+    if (error || !user || !user.password) return res.status(401).json({ message: 'Invalid credentials' });
+    const isMatch = user.password.startsWith('$2') ? await bcrypt.compare(password, user.password) : user.password === password;
+    if (!isMatch) return res.status(401).json({ message: 'Invalid credentials' });
 
     res.json({
       _id: user.id,
@@ -114,7 +116,7 @@ exports.updateProfile = async (req, res) => {
     };
 
     if (username && username !== current.username) {
-      const lastChanged = new Date(current.username_last_changed);
+      const lastChanged = current.username_last_changed ? new Date(current.username_last_changed) : new Date(0);
       const sixtyDaysInMs = 60 * 24 * 60 * 60 * 1000;
       const now = new Date();
       const hasCustomUsername = current.username_customized === true;
@@ -205,7 +207,11 @@ exports.changePassword = async (req, res) => {
     }
 
     // 2. Verify Old Password
-    if (user.password !== oldPassword) {
+    if (!user.password) {
+      return res.status(400).json({ message: 'Password change is not available for OAuth accounts' });
+    }
+    const isOldMatch = user.password.startsWith('$2') ? await bcrypt.compare(oldPassword, user.password) : user.password === oldPassword;
+    if (!isOldMatch) {
       return res.status(401).json({ message: 'Current password does not match' });
     }
 
@@ -226,7 +232,7 @@ exports.changePassword = async (req, res) => {
     const { error: updateError } = await supabase
       .from('users')
       .update({ 
-        password: newPassword,
+        password: await bcrypt.hash(newPassword, 10),
         password_last_changed: now.toISOString()
       })
       .eq('id', req.user.id);

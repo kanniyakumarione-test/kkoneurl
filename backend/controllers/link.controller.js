@@ -1,8 +1,21 @@
 const supabase = require('../config/supabase');
 
+const isSafeHttpUrl = (value) => {
+  if (typeof value !== 'string') return false;
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 exports.shortenUrl = async (req, res) => {
   try {
-    const { originalUrl, customSlug, title, password, expiresAt, tags, device_routing, geo_redirects } = req.body;
+    const { originalUrl, customSlug, title, password, expiresAt, tags, device_routing, geo_redirects, ab_test, abEnabled, urlB, abSplit } = req.body;
+    if (!isSafeHttpUrl(originalUrl)) {
+      return res.status(400).json({ message: 'Please provide a valid http:// or https:// URL.' });
+    }
     
     // 🛡️ Pro Only: Custom Slugs (Admin Bypass)
     if (customSlug && req.user.plan !== 'pro' && !req.user.isAdmin) {
@@ -29,19 +42,23 @@ exports.shortenUrl = async (req, res) => {
 
     const shortCode = customSlug || Math.random().toString(36).substring(2, 8);
     const tagsArray = Array.isArray(tags) ? tags : (tags ? tags.split(',').map(t => t.trim()) : []);
+    const abTestConfig = ab_test || (abEnabled && isSafeHttpUrl(urlB)
+      ? { enabled: true, url_b: urlB.trim(), split: Number(abSplit) || 50 }
+      : null);
 
     const { data, error } = await supabase
       .from('links')
       .insert([{
         user_id: req.user.id,
-        original_url: originalUrl,
+        original_url: originalUrl.trim(),
         short_code: shortCode,
-        title: title || originalUrl,
+        title: title || originalUrl.trim(),
         password,
         expires_at: expiresAt || null,
         tags: tagsArray,
         device_routing: device_routing || {},
-        geo_redirects: geo_redirects || {}
+        geo_redirects: geo_redirects || {},
+        ...(abTestConfig ? { ab_test: abTestConfig } : {})
       }])
       .select()
       .single();
@@ -132,22 +149,19 @@ exports.redirectUrl = async (req, res) => {
           daily_clicks: daily_clicks.slice(-30)
         }).eq('id', link.id);
 
-        // 🌍 Geo Location (Separate background task)
-        (async () => {
-          try {
-            const axios = require('axios');
-            const geoRes = await axios.get(`https://ipapi.co/${ip}/json/`).catch(() => null);
-            if (geoRes?.data?.country_name) {
-              const country = geoRes.data.country_name;
-              const { data: latestLink } = await supabase.from('links').select('geo_stats').eq('id', link.id).single();
-              const latestGeo = latestLink?.geo_stats || {};
-              latestGeo[country] = (latestGeo[country] || 0) + 1;
-              await supabase.from('links').update({ geo_stats: latestGeo }).eq('id', link.id);
-            }
-          } catch (gErr) {
-            console.error('Geo Update Failed:', gErr.message);
+        // 🌍 Geo Location (bounded wait so serverless doesn't drop it)
+        try {
+          const axios = require('axios');
+          const geoRes = await axios.get(`https://ipapi.co/${ip}/json/`, { timeout: 1200 }).catch(() => null);
+          if (geoRes?.data?.country_name) {
+            const country = geoRes.data.country_name;
+            const latestGeo = { ...(link.geo_stats || {}) };
+            latestGeo[country] = (latestGeo[country] || 0) + 1;
+            await supabase.from('links').update({ geo_stats: latestGeo }).eq('id', link.id);
           }
-        })();
+        } catch (gErr) {
+          console.error('Geo Update Failed:', gErr.message);
+        }
 
         // Milestone Notification
         const milestones = [10, 50, 100, 500, 1000, 5000];
@@ -162,8 +176,7 @@ exports.redirectUrl = async (req, res) => {
       } catch (err) {
         console.error('Analytics Tracking Error:', err.message);
       }
-    };
-    trackAnalytics();
+    };    await trackAnalytics();
 
     // 4. 🌍 Geo-Redirects & 📱 Device Routing & 🧪 A/B Testing
     let finalUrl = link.original_url;
@@ -188,7 +201,9 @@ exports.redirectUrl = async (req, res) => {
     }
 
     // Geo-Redirects (Placeholder for now, requires a Geo-IP lookup)
-    // if (link.geo_redirects && link.geo_redirects[countryCode]) { ... }
+    // if (link.geo_redirects && link.geo_redirects[countryCode]) { ... }    if (!isSafeHttpUrl(finalUrl)) {
+      return res.redirect('https://kkoneurl.kanniyakumarione.com/404');
+    }
 
     res.redirect(finalUrl);
   } catch (err) {
@@ -240,7 +255,8 @@ exports.getLinkAnalytics = async (req, res) => {
     const { id } = req.params;
     const { data: link, error } = await supabase.from('links').select('*').eq('id', id).eq('user_id', req.user.id).single();
     if (error) throw error;
-    res.json(link);
+    const { password: _, ...safeLink } = link;
+    res.json(safeLink);
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });

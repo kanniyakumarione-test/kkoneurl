@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Layers, Link2, Zap, Check, AlertCircle } from 'lucide-react';
+import { X, Layers, Link2, Zap, AlertCircle } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
 const BatchShortenerModal = ({ onClose, onAddBatch }) => {
@@ -15,10 +15,18 @@ const BatchShortenerModal = ({ onClose, onAddBatch }) => {
 
     setLoading(true);
     try {
-      const responses = await Promise.all(urlList.map(url => onAddBatch({ originalUrl: url })));
-      setResults(responses);
-      toast(`Successfully shortened ${responses.length} links!`, 'success');
-    } catch (err) {
+      const settled = await Promise.allSettled(urlList.map(url => onAddBatch({ originalUrl: url })));
+      const fulfilled = settled.filter(r => r.status === 'fulfilled').map(r => r.value);
+      const failedCount = settled.length - fulfilled.length;
+      if (fulfilled.length > 0) {
+        setResults(fulfilled);
+      }
+      if (failedCount > 0) {
+        toast(`${fulfilled.length} shortened, ${failedCount} failed`, 'error');
+      } else {
+        toast(`Successfully shortened ${fulfilled.length} links!`, 'success');
+      }
+    } catch {
       toast('Some links failed to shorten', 'error');
     } finally {
       setLoading(false);

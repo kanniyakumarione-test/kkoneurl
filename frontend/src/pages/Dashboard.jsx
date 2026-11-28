@@ -1,13 +1,11 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  TrendingUp, Link2, MousePointerClick, Users,
-  ArrowUpRight, Clock, Copy, ExternalLink, BarChart3, Sparkles
+  TrendingUp, Link2, MousePointerClick, Users, Sparkles
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { useToast } from '../context/ToastContext';
 import ReferralRewards from '../components/ReferralRewards';
 
 const StatCard = ({ icon, label, value, change, color, borderColor }) => (
@@ -32,8 +30,6 @@ const Dashboard = ({ links }) => {
   const navigate = useNavigate();
   const { profile } = useAuth();
   const safeLinks = Array.isArray(links) ? links : [];
-
-  const toast = useToast();
   const [period, setPeriod] = useState('7d');
 
   const { totalClicks, totalUnique } = useMemo(() => {
@@ -53,7 +49,7 @@ const Dashboard = ({ links }) => {
       // Unique clicks are harder to filter by date without a separate table, 
       // so we'll approximate or use total unique if date isn't stored per unique click.
       // For now, let's keep unique clicks as total or approximate.
-      unique += (link.unique_clicks || 0); 
+      unique += (link.unique_clicks || link.uniqueClicks || 0); 
     });
 
     return { totalClicks: clicks, totalUnique: unique };
@@ -168,7 +164,7 @@ const Dashboard = ({ links }) => {
           <div className="space-y-4">
             {topLinks.map((link, i) => (
               <div 
-                key={link.id} 
+                key={link._id || link.id || i} 
                 className="flex items-center gap-4 p-2 -mx-2 rounded-xl hover:bg-white/[0.04] hover:translate-x-1 transition-all duration-300 group cursor-pointer"
                 onClick={() => navigate(`/links`)}
               >

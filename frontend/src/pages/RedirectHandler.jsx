@@ -1,32 +1,30 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { getBackendRootUrl } from '../api';
 
 const RedirectHandler = () => {
   const { code } = useParams();
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    const handleRedirect = async () => {
-      try {
-        if (!code) {
-          setError(true);
-          return;
-        }
-
-        // Guard against @username paths accidentally flowing into short-link redirects.
-        if (code.startsWith('@')) {
-          window.location.replace(`/@/${code.substring(1)}`);
-          return;
-        }
-
-        // We just redirect to the backend endpoint which handles the logic
-        // This ensures tracking and password gates work correctly
-        const apiUrl = import.meta.env.VITE_API_URL || 'https://kkoneurl.kanniyakumarione.com/api';
-        const backendRoot = apiUrl.replace(/\/api$/, '');
-        window.location.replace(`${backendRoot}/${code}${window.location.search}`);
-      } catch (err) {
+    const handleRedirect = () => {
+      if (!code) {
         setError(true);
+        return;
       }
+
+      // Guard against @username paths accidentally flowing into short-link redirects.
+      if (code.startsWith('@')) {
+        window.location.replace(`/@/${code.substring(1)}`);
+        return;
+      }
+
+      const backendRoot = getBackendRootUrl();
+      if (!backendRoot || backendRoot === window.location.origin) {
+        setError(true);
+        return;
+      }
+      window.location.replace(`${backendRoot}/${code}${window.location.search}`);
     };
     handleRedirect();
   }, [code]);

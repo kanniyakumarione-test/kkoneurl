@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   Search, Plus, Copy, ExternalLink, Trash2,
-  Lock, Clock, Tag, Filter, QrCode, Link2
+  Lock, Clock, Tag, Link2
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
@@ -9,7 +9,6 @@ import MoveToBundleModal from '../components/MoveToBundleModal';
 import { useAuth } from '../context/AuthContext';
 
 const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove }) => {
-  const isExpired = link.expiresAt && new Date(link.expiresAt) < new Date();
   const active = link.is_active ?? link.isActive ?? true;
   const navigate = useNavigate();
 
@@ -29,7 +28,7 @@ const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove }) => {
               <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${active ? 'bg-green shadow-[0_0_8px_rgba(67,233,123,0.5)]' : 'bg-white/20'} group-hover:scale-150 transition-transform`} />
             </div>
             <div className="flex items-center gap-1.5 text-[11px]">
-              <a href={`https://kkoneurl.kanniyakumarione.com/${link.short_code}`} target="_blank" className="text-purple-light font-bold hover:underline shrink-0 hover:text-white transition-colors">
+              <a href={`https://kkoneurl.kanniyakumarione.com/${link.short_code}`} target="_blank" rel="noopener noreferrer" className="text-purple-light font-bold hover:underline shrink-0 hover:text-white transition-colors">
                 /{link.short_code}
               </a>
               <span className="text-white/10">|</span>
@@ -64,6 +63,9 @@ const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove }) => {
               <ExternalLink size={16} />
             </button>
             <div className="w-[1px] h-4 bg-white/5 mx-1" />
+            <button onClick={() => onToggle(link._id || link.id)} className="p-2.5 rounded-lg hover:bg-white/5 text-white/20 hover:text-green transition-all active:scale-90" title={active ? 'Pause Link' : 'Activate Link'}>
+              <Clock size={16} />
+            </button>
             <button onClick={() => onDelete(link._id || link.id)} className="p-2.5 rounded-lg hover:bg-pink/10 text-white/20 hover:text-pink transition-all active:scale-90" title="Delete">
               <Trash2 size={16} />
             </button>
