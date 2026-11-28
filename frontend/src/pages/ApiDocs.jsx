@@ -1,47 +1,98 @@
-
-import { ArrowLeft, Copy, Terminal, Code2, Globe, ShieldCheck } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft, Copy, Check, Terminal, Code2, Globe, ShieldCheck, KeyRound, ChevronRight
+} from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { Helmet } from 'react-helmet-async';
+import BrandMark from '../components/BrandMark';
+
+const ENDPOINTS = [
+  {
+    id: 'shorten-api-key',
+    method: 'POST',
+    path: '/api/links/api/v1/shorten',
+    auth: 'x-api-key',
+    desc: 'Create a short link programmatically using your Pro API key. Supports custom slugs, titles, password protection, expiration, and A/B testing.',
+    request: `{
+  "originalUrl": "https://example.com/launch",
+  "customSlug": "spring-launch",
+  "title": "Spring Launch",
+  "password": "optional-password",
+  "expiresAt": "2026-12-31T23:59:59Z"
+}`,
+    response: `{
+  "id": "b7f9c120-...",
+  "short_code": "spring-launch",
+  "original_url": "https://example.com/launch",
+  "title": "Spring Launch",
+  "clicks": 0
+}`
+  },
+  {
+    id: 'list-links',
+    method: 'GET',
+    path: '/api/links',
+    auth: 'Bearer Token',
+    desc: 'Fetch all short links owned by the authenticated account, ordered by creation date descending.',
+    response: `[
+  {
+    "id": "b7f9c120-...",
+    "short_code": "spring-launch",
+    "original_url": "https://example.com/launch",
+    "clicks": 1240,
+    "unique_clicks": 980,
+    "is_active": true
+  }
+]`
+  },
+  {
+    id: 'link-analytics',
+    method: 'GET',
+    path: '/api/links/:id/analytics',
+    auth: 'Bearer Token',
+    desc: 'Retrieve device, browser, geographic, and 30-day daily click breakdown for a specific link.',
+    response: `{
+  "id": "b7f9c120-...",
+  "clicks": 1240,
+  "unique_clicks": 980,
+  "device_stats": { "desktop": 790, "mobile": 410, "tablet": 40 },
+  "geo_stats": { "United States": 520, "India": 410 },
+  "daily_clicks": [{ "date": "2026-11-28", "clicks": 145 }]
+}`
+  },
+  {
+    id: 'public-stats',
+    method: 'GET',
+    path: '/api/public-stats',
+    auth: 'Public',
+    desc: 'Fetch platform-wide aggregate link, click, and user counts.',
+    response: `{
+  "totalLinks": 12450,
+  "totalClicks": 450120,
+  "activeUsers": 2540
+}`
+  }
+];
 
 const ApiDocs = () => {
   const navigate = useNavigate();
   const toast = useToast();
   const { user } = useAuth();
+  const [copiedId, setCopiedId] = useState('');
 
-  const handleCopy = (text, label) => {
+  const baseUrl = 'https://kkoneurl.kanniyakumarione.com';
+
+  const handleCopy = (text, id, label) => {
     navigator.clipboard.writeText(text);
+    setCopiedId(id);
     toast(`${label} copied!`, 'success');
+    setTimeout(() => setCopiedId(''), 1800);
   };
 
-  const endpoints = [
-    {
-      method: 'POST',
-      path: '/api/links/shorten',
-      desc: 'Create a new high-performance short link programmatically.',
-      body: `{
-  "original_url": "https://example.com",
-  "short_code": "custom-slug",
-  "password": "secret-gate",
-  "expiresAt": "2024-12-31"
-}`
-    },
-    {
-      method: 'GET',
-      path: '/api/links/stats/:code',
-      desc: 'Retrieve deep analytics and engagement metrics for a specific link.',
-      body: `{
-  "clicks": 1250,
-  "unique_visitors": 940,
-  "top_country": "US",
-  "last_click": "2024-05-14T12:00:00Z"
-}`
-    }
-  ];
-
   return (
-    <div className="min-h-screen bg-[#07070f] text-[#f0f0ff] relative overflow-hidden selection:bg-purple/30">
+    <div className="min-h-screen bg-bg-primary text-[#f4f4f6] relative overflow-x-hidden">
       <Helmet>
         <title>Developer Hub | KKOneURL API Documentation</title>
         <meta name="description" content="Full API documentation for KKOneURL. Integrate professional link shortening and analytics directly into your own applications." />
@@ -52,103 +103,182 @@ const ApiDocs = () => {
         <meta name="twitter:title" content="Developer Hub | KKOneURL API Documentation" />
         <meta name="twitter:description" content="Full API documentation for KKOneURL. Integrate professional link shortening and analytics directly into your own applications." />
       </Helmet>
-      {/* 🔮 Background Effects */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-10%] left-[20%] w-[40%] h-[40%] bg-purple/10 rounded-full blur-[120px]" />
-        <div className="absolute bottom-[0%] right-[10%] w-[40%] h-[40%] bg-cyan/5 rounded-full blur-[150px]" />
-        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-[0.02]" />
+
+      {/* Ambient Backdrop */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute -top-40 left-1/3 w-[800px] h-[420px] bg-purple/[0.08] blur-[140px] rounded-full" />
+        <div className="absolute bottom-0 right-0 w-[500px] h-[350px] bg-cyan/[0.05] blur-[140px] rounded-full" />
       </div>
 
-      <div className="relative z-10 max-w-5xl mx-auto px-6 py-20 md:py-32">
-        <button 
-          onClick={() => navigate('/')}
-          className="group flex items-center gap-3 text-white/20 hover:text-white mb-16 transition-all uppercase text-[10px] font-black tracking-[0.3em]"
-        >
-          <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center group-hover:bg-purple/20 group-hover:text-purple transition-all">
-            <ArrowLeft size={14} />
+      {/* Top Navbar */}
+      <header className="fixed top-3 left-4 right-4 z-50">
+        <div className="max-w-[1380px] mx-auto h-14 px-4 sm:px-6 rounded-2xl bg-bg-secondary/85 backdrop-blur-2xl border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,0.45)] flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link to="/" className="flex items-center gap-2.5">
+              <BrandMark size={30} />
+              <span className="font-display text-lg font-extrabold tracking-tight text-white">
+                kkone<span className="text-purple-light">url</span>
+              </span>
+            </Link>
+            <span className="hidden sm:inline-flex text-white/20">/</span>
+            <span className="hidden sm:inline-flex text-xs font-semibold text-white/60">API Docs</span>
           </div>
-          Return to Hub
-        </button>
 
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-20">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan/10 border border-cyan/20 text-cyan-light text-[10px] font-black uppercase tracking-widest mb-6">
-              <Code2 size={12} /> DEVELOPER PROTOCOL
-            </div>
-            <h1 className="text-5xl md:text-7xl font-black font-display tracking-tighter">API Documentation</h1>
-          </div>
-          <p className="text-white/20 text-xs font-black uppercase tracking-widest pb-2">API Version: v2.4.0-Stable</p>
-        </div>
-
-        <div className="grid md:grid-cols-2 gap-8 mb-20">
-           <div className="card group">
-              <div className="flex items-center gap-4 mb-6">
-                 <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center text-purple group-hover:scale-110 transition-transform"><Globe size={20} /></div>
-                 <h4 className="text-xl font-black tracking-tight">Base URL</h4>
-              </div>
-              <div className="bg-black/40 p-4 rounded-xl border border-white/5 flex items-center justify-between group-hover:border-purple/30 transition-all">
-                 <code className="text-purple-light text-sm font-bold truncate">https://kkoneurl.kanniyakumarione.com</code>
-                 <button onClick={() => handleCopy('https://kkoneurl.kanniyakumarione.com', 'Base URL')} className="p-2 text-white/10 hover:text-white transition-colors"><Copy size={16} /></button>
-              </div>
-           </div>
-           <div className="card group">
-              <div className="flex items-center gap-4 mb-6">
-                 <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center text-cyan group-hover:scale-110 transition-transform"><ShieldCheck size={20} /></div>
-                 <h4 className="text-xl font-black tracking-tight">Authentication</h4>
-              </div>
-              <p className="text-white/40 text-sm font-medium leading-relaxed">
-                 Include your Bearer Token in the authorization header for all protected endpoints.
-              </p>
-           </div>
-        </div>
-
-        <div className="space-y-16">
-          {endpoints.map((ep, i) => (
-            <div key={i} className="group relative">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-4">
-                  <span className={`px-4 py-1.5 rounded-xl text-[10px] font-black tracking-[0.2em] shadow-lg ${ep.method === 'POST' ? 'bg-purple/20 text-purple-light border border-purple/30' : 'bg-green/20 text-green border border-green/30'}`}>{ep.method}</span>
-                  <code className="text-lg font-bold text-white/60 tracking-tight group-hover:text-white transition-colors">{ep.path}</code>
-                </div>
-                <button onClick={() => handleCopy(`https://kkoneurl.kanniyakumarione.com${ep.path}`, 'Endpoint')} className="p-3 bg-white/5 rounded-xl text-white/10 hover:text-white hover:bg-white/10 transition-all active:scale-90"><Copy size={18} /></button>
-              </div>
-              
-              <div className="card !p-10 bg-white/[0.01] border-white/5 group-hover:border-white/10 transition-all duration-500 shadow-2xl">
-                <p className="text-white/40 text-lg mb-8 font-medium leading-relaxed">{ep.desc}</p>
-                {ep.body && (
-                  <div className="relative group/code">
-                    <div className="absolute top-4 right-4 text-[10px] font-black uppercase tracking-widest text-white/10">JSON Body</div>
-                    <pre className="bg-black/60 p-8 rounded-[32px] border border-white/5 overflow-x-auto shadow-inner group-hover/code:border-purple/20 transition-all duration-500">
-                      <code className="text-purple-light text-sm leading-relaxed font-mono">{ep.body}</code>
-                    </pre>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-32 p-12 rounded-[40px] bg-gradient-to-br from-purple/10 to-transparent border border-white/5 text-center relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-purple/10 blur-[80px] rounded-full group-hover:scale-150 transition-transform duration-1000" />
-          <div className="relative z-10">
-            <h4 className="text-3xl font-black mb-6 tracking-tighter">Ready to scale?</h4>
-            <p className="text-white/30 text-lg mb-10 max-w-xl mx-auto font-medium">Join our developer ecosystem and build the future of link management.</p>
-            <button 
-              onClick={() => navigate(user ? '/settings' : '/login')}
-              className="btn btn-primary !px-16 !py-5 !text-lg shadow-glow active:scale-95 transition-all"
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => navigate('/')}
+              className="btn btn-secondary !py-1.5 !px-3.5 !text-xs !rounded-xl"
             >
-              {user ? 'Go to Settings' : 'Get API Key'}
+              <ArrowLeft size={13} /> Home
+            </button>
+            <button
+              onClick={() => navigate(user ? '/settings' : '/login')}
+              className="btn btn-primary !py-1.5 !px-4 !text-xs !rounded-xl"
+            >
+              {user ? 'Manage API Key' : 'Get API Key'} <ChevronRight size={13} />
             </button>
           </div>
         </div>
+      </header>
 
-        <footer className="mt-40 pt-10 border-t border-white/5 flex justify-between items-center text-[10px] font-black uppercase tracking-[0.3em] text-white/10">
-          <div className="flex items-center gap-2">
-            <Terminal size={14} /> KKONEURL DEVELOPER RELATIONS
+      <main className="relative z-10 max-w-[1380px] mx-auto px-6 sm:px-10 lg:px-12 pt-24 pb-16">
+        {/* Compact Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-white/[0.07] mb-10">
+          <div>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple/10 border border-purple/20 text-purple-light text-[11px] font-bold uppercase tracking-wider mb-3">
+              <Code2 size={12} /> Developer Reference
+            </div>
+            <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+              REST API Documentation
+            </h1>
           </div>
-          <span>v2.4.0-PRO</span>
+          <span className="badge bg-white/[0.04] border border-white/[0.08] text-white/55 font-mono text-xs w-fit">
+            v2.4.0 • Stable
+          </span>
+        </div>
+
+        {/* 2-Column Docs Grid */}
+        <div className="grid lg:grid-cols-12 gap-8 items-start">
+          {/* Left Sticky Reference */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+            <div className="card !p-5 space-y-3">
+              <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+                <Globe size={16} className="text-purple-light" /> Base URL
+              </div>
+              <div className="bg-bg-primary px-3.5 py-2.5 rounded-xl border border-white/[0.08] flex items-center justify-between gap-2">
+                <code className="text-purple-light text-xs font-mono truncate">{baseUrl}</code>
+                <button
+                  onClick={() => handleCopy(baseUrl, 'base', 'Base URL')}
+                  className="text-white/40 hover:text-white transition-colors shrink-0"
+                >
+                  {copiedId === 'base' ? <Check size={14} className="text-purple-light" /> : <Copy size={14} />}
+                </button>
+              </div>
+            </div>
+
+            <div className="card !p-5 space-y-3">
+              <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+                <KeyRound size={16} className="text-cyan" /> API Key Auth (Server-to-Server)
+              </div>
+              <p className="text-xs text-white/55 leading-relaxed">
+                For programmatic link shortening, generate a key in <span className="text-white font-semibold">Settings → Developer API</span> and pass it via the <code className="font-mono text-purple-light">x-api-key</code> header.
+              </p>
+            </div>
+
+            <div className="card !p-5 space-y-3">
+              <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+                <ShieldCheck size={16} className="text-green" /> Endpoints
+              </div>
+              <nav className="space-y-1">
+                {ENDPOINTS.map((ep) => (
+                  <a
+                    key={ep.id}
+                    href={`#${ep.id}`}
+                    className="flex items-center justify-between px-3 py-2 rounded-lg text-xs text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors"
+                  >
+                    <span className="font-mono truncate">{ep.path}</span>
+                    <span className={`text-[10px] font-bold ml-2 ${ep.method === 'POST' ? 'text-purple-light' : 'text-cyan'}`}>
+                      {ep.method}
+                    </span>
+                  </a>
+                ))}
+              </nav>
+            </div>
+          </aside>
+
+          {/* Right Endpoints */}
+          <div className="lg:col-span-8 space-y-6">
+            {ENDPOINTS.map((ep) => (
+              <section key={ep.id} id={ep.id} className="card !p-6 space-y-5 scroll-mt-24">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold ${ep.method === 'POST' ? 'bg-purple/15 text-purple-light border border-purple/25' : 'bg-cyan/15 text-cyan border border-cyan/25'}`}>
+                      {ep.method}
+                    </span>
+                    <code className="text-sm sm:text-base font-mono font-semibold text-white truncate">{ep.path}</code>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="badge bg-white/[0.04] border border-white/[0.08] text-white/60 text-[11px]">
+                      {ep.auth}
+                    </span>
+                    <button
+                      onClick={() => handleCopy(`${baseUrl}${ep.path}`, ep.id, 'Endpoint URL')}
+                      className="p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/50 hover:text-white transition-colors"
+                      title="Copy URL"
+                    >
+                      {copiedId === ep.id ? <Check size={14} className="text-purple-light" /> : <Copy size={14} />}
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-sm text-white/60 leading-relaxed">{ep.desc}</p>
+
+                <div className={`grid ${ep.request ? 'md:grid-cols-2' : ''} gap-4`}>
+                  {ep.request && (
+                    <div className="rounded-xl bg-bg-primary border border-white/[0.07] overflow-hidden">
+                      <div className="px-3.5 py-2 border-b border-white/[0.06] bg-white/[0.02] text-[10px] font-bold uppercase tracking-wider text-white/40">
+                        Request Body (JSON)
+                      </div>
+                      <pre className="p-4 text-xs font-mono text-purple-light overflow-x-auto leading-relaxed">
+                        {ep.request}
+                      </pre>
+                    </div>
+                  )}
+                  <div className="rounded-xl bg-bg-primary border border-white/[0.07] overflow-hidden">
+                    <div className="px-3.5 py-2 border-b border-white/[0.06] bg-white/[0.02] text-[10px] font-bold uppercase tracking-wider text-white/40">
+                      Example Response
+                    </div>
+                    <pre className="p-4 text-xs font-mono text-white/80 overflow-x-auto leading-relaxed">
+                      {ep.response}
+                    </pre>
+                  </div>
+                </div>
+              </section>
+            ))}
+
+            {/* Bottom CTA */}
+            <div className="rounded-2xl bg-gradient-to-br from-bg-card to-bg-secondary border border-white/[0.08] p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+              <div>
+                <h3 className="text-xl font-extrabold text-white mb-1">Ready to integrate?</h3>
+                <p className="text-xs sm:text-sm text-white/50">Generate your API key in Settings and start shortening links in seconds.</p>
+              </div>
+              <button
+                onClick={() => navigate(user ? '/settings' : '/login')}
+                className="btn btn-primary !py-3 !px-6 shrink-0"
+              >
+                {user ? 'Open Settings' : 'Get API Key'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <footer className="mt-16 pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-white/35">
+          <div className="flex items-center gap-2">
+            <Terminal size={13} /> KKOneURL Developer Platform
+          </div>
+          <span>API v2.4.0</span>
         </footer>
-      </div>
+      </main>
     </div>
   );
 };

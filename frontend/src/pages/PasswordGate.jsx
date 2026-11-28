@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { Lock, ArrowRight, Zap, Eye, EyeOff, ShieldAlert } from 'lucide-react';
+import { Lock, ArrowRight, Eye, EyeOff, ShieldAlert } from 'lucide-react';
 import { getBackendRootUrl } from '../api';
+import BrandMark from '../components/BrandMark';
 
 const PasswordGate = () => {
   const { code } = useParams();
@@ -31,10 +32,8 @@ const PasswordGate = () => {
       <div className="w-full max-w-md animate-fade-in relative z-10">
         <div className="flex justify-center mb-10">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-purple to-purple-dark rounded-2xl flex items-center justify-center shadow-lg shadow-purple/30">
-              <Zap size={24} fill="white" className="text-white" />
-            </div>
-            <span className="font-display text-3xl font-black tracking-tight text-white">kkone<span className="text-purple-light">url</span></span>
+            <BrandMark size={40} />
+            <span className="font-display text-2xl font-extrabold tracking-tight text-white">kkone<span className="text-purple-light">url</span></span>
           </div>
         </div>
 

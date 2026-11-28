@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Zap, ArrowRight, ShieldCheck, BarChart3, QrCode, ArrowLeft } from 'lucide-react';
+import { ArrowRight, ShieldCheck, BarChart3, QrCode, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import BrandMark from '../components/BrandMark';
 
 const Auth = () => {
   const location = useLocation();
@@ -51,9 +52,7 @@ const Auth = () => {
         <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-cyan/10 blur-[130px] rounded-full pointer-events-none" />
 
         <Link to="/" className="flex items-center gap-2.5 relative z-10 w-fit">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-purple to-purple-dark flex items-center justify-center text-[#04120c]">
-            <Zap size={18} fill="currentColor" />
-          </div>
+          <BrandMark size={34} />
           <span className="font-display text-xl font-extrabold tracking-tight text-white">
             kkone<span className="text-purple-light">url</span>
           </span>
@@ -93,9 +92,7 @@ const Auth = () => {
 
         <div className="w-full max-w-sm animate-fade-in">
           <div className="lg:hidden flex items-center justify-center gap-2.5 mb-8">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple to-purple-dark flex items-center justify-center text-[#04120c]">
-              <Zap size={20} fill="currentColor" />
-            </div>
+            <BrandMark size={36} />
             <span className="font-display text-2xl font-extrabold text-white">
               kkone<span className="text-purple-light">url</span>
             </span>

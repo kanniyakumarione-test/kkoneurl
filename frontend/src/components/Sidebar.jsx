@@ -1,20 +1,21 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Link2, BarChart3, QrCode,
-  Users, Settings, Zap, X, LogOut, Shield, Sparkles, AlertTriangle, ArrowUpRight
+  Users, Settings, X, LogOut, Shield, Sparkles, AlertTriangle, ArrowUpRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import BrandMark from './BrandMark';
 
 const navItems = [
-  { path: '/dashboard', icon: <LayoutDashboard size={17} />, label: 'Dashboard' },
-  { path: '/links', icon: <Link2 size={17} />, label: 'My Links' },
-  { path: '/analytics', icon: <BarChart3 size={17} />, label: 'Analytics' },
-  { path: '/qr', icon: <QrCode size={17} />, label: 'QR Studio' },
-  { path: '/bio', icon: <Users size={17} />, label: 'Bio Page' },
-  { path: '/settings', icon: <Settings size={17} />, label: 'Settings' },
+  { path: '/dashboard', icon: <LayoutDashboard size={17} strokeWidth={1.75} />, label: 'Dashboard' },
+  { path: '/links', icon: <Link2 size={17} strokeWidth={1.75} />, label: 'My Links' },
+  { path: '/analytics', icon: <BarChart3 size={17} strokeWidth={1.75} />, label: 'Analytics' },
+  { path: '/qr', icon: <QrCode size={17} strokeWidth={1.75} />, label: 'QR Studio' },
+  { path: '/bio', icon: <Users size={17} strokeWidth={1.75} />, label: 'Bio Page' },
+  { path: '/settings', icon: <Settings size={17} strokeWidth={1.75} />, label: 'Settings' },
 ];
 
-const adminNavItem = { path: '/admin', icon: <Shield size={17} />, label: 'Admin Panel' };
+const adminNavItem = { path: '/admin', icon: <Shield size={17} strokeWidth={1.75} />, label: 'Admin Panel' };
 
 const Sidebar = ({ open, onClose, links = [] }) => {
   const location = useLocation();
@@ -47,9 +48,7 @@ const Sidebar = ({ open, onClose, links = [] }) => {
         {/* Brand */}
         <div className="h-16 px-5 flex items-center justify-between border-b border-white/[0.06]">
           <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => { onClose(); navigate('/dashboard'); }}>
-            <div className="w-8 h-8 bg-gradient-to-br from-purple to-purple-dark rounded-lg flex items-center justify-center text-[#04120c]">
-              <Zap size={16} fill="currentColor" />
-            </div>
+            <BrandMark size={30} />
             <span className="font-display text-lg font-extrabold tracking-tight text-white">
               kkone<span className="text-purple-light">url</span>
             </span>
