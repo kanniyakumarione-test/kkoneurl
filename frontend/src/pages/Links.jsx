@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
   Search, Plus, Copy, ExternalLink, Trash2,
-  Lock, Clock, Tag, Link2
+  Lock, Clock, Tag, Link2, Power
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
 import MoveToBundleModal from '../components/MoveToBundleModal';
 import { useAuth } from '../context/AuthContext';
@@ -13,61 +13,67 @@ const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove }) => {
   const navigate = useNavigate();
 
   return (
-    <div className={`card !p-4 group transition-all duration-500 ${!active ? 'opacity-60 grayscale' : 'hover:border-purple/30 hover:scale-[1.01] hover:shadow-2xl hover:shadow-purple/5 cursor-default'}`}>
+    <div className={`card !p-4 transition-all duration-200 ${!active ? 'opacity-55' : 'hover:border-white/[0.15]'}`}>
       <div className="flex flex-col md:flex-row md:items-center gap-4">
-        {/* Row 1: Icon + Title + Status (Always horizontal) */}
-        <div className="flex items-center gap-4 w-full md:w-auto">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-purple to-purple-dark flex items-center justify-center text-lg font-black text-white shadow-lg shrink-0 group-hover:scale-110 group-hover:shadow-purple/30 transition-all duration-500">
-            {link.title?.[0]?.toUpperCase() || '🔗'}
+        {/* Left: Icon + URL Info */}
+        <div className="flex items-center gap-3.5 flex-1 min-w-0">
+          <div className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-sm font-bold text-purple-light shrink-0">
+            {link.title?.[0]?.toUpperCase() || <Link2 size={16} />}
           </div>
-          
+
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-0.5">
-              <h3 className="font-bold text-sm truncate group-hover:text-white transition-colors">{link.title || link.short_code}</h3>
-              {link.password && <Lock size={12} className="text-orange" />}
-              <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${active ? 'bg-green shadow-[0_0_8px_rgba(67,233,123,0.5)]' : 'bg-white/20'} group-hover:scale-150 transition-transform`} />
+              <h3 className="font-bold text-sm text-white truncate">{link.title || link.short_code}</h3>
+              {link.password && <Lock size={12} className="text-orange shrink-0" />}
+              {link.expires_at && <Clock size={12} className="text-white/35 shrink-0" />}
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${active ? 'bg-purple/10 text-purple-light' : 'bg-white/[0.05] text-white/40'}`}>
+                {active ? 'Active' : 'Paused'}
+              </span>
             </div>
-            <div className="flex items-center gap-1.5 text-[11px]">
-              <a href={`https://kkoneurl.kanniyakumarione.com/${link.short_code}`} target="_blank" rel="noopener noreferrer" className="text-purple-light font-bold hover:underline shrink-0 hover:text-white transition-colors">
+            <div className="flex items-center gap-2 text-xs">
+              <a
+                href={`https://kkoneurl.kanniyakumarione.com/${link.short_code}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono text-purple-light hover:underline shrink-0"
+              >
                 /{link.short_code}
               </a>
-              <span className="text-white/10">|</span>
-              <span className="text-white/30 truncate">{link.original_url || link.originalUrl}</span>
+              <span className="text-white/15">→</span>
+              <span className="text-white/40 truncate">{link.original_url || link.originalUrl}</span>
             </div>
           </div>
         </div>
 
-        {/* Row 2: Stats + Actions (Wraps on mobile) */}
-        <div className="flex items-center justify-between md:justify-end gap-6 w-full md:flex-1">
-          {/* Minimal Stats */}
-          <div className="flex gap-4 px-3 py-1.5 bg-white/5 rounded-xl border border-white/5 group-hover:bg-white/[0.08] group-hover:border-white/10 transition-all">
-            <div className="text-center min-w-[30px] group-hover:scale-110 transition-transform">
-              <p className="text-sm font-black font-display leading-none text-purple-light">{link.clicks || 0}</p>
-              <p className="text-[8px] font-bold text-white/20 uppercase tracking-widest mt-0.5">Clicks</p>
+        {/* Right: Metrics + Actions */}
+        <div className="flex items-center justify-between md:justify-end gap-4">
+          <div className="flex items-center gap-4 px-3.5 py-1.5 bg-white/[0.03] rounded-xl border border-white/[0.06]">
+            <div className="text-center">
+              <p className="text-xs font-extrabold text-white">{(link.clicks || 0).toLocaleString()}</p>
+              <p className="text-[10px] text-white/35">Clicks</p>
             </div>
-            <div className="text-center min-w-[30px] group-hover:scale-110 transition-transform">
-              <p className="text-sm font-black font-display leading-none text-cyan">{Math.round(((link.unique_clicks || 0) / (link.clicks || 1)) * 100)}%</p>
-              <p className="text-[8px] font-bold text-white/20 uppercase tracking-widest mt-0.5">CTR</p>
+            <div className="w-px h-5 bg-white/[0.06]" />
+            <div className="text-center">
+              <p className="text-xs font-extrabold text-cyan">{Math.round(((link.unique_clicks || 0) / (link.clicks || 1)) * 100)}%</p>
+              <p className="text-[10px] text-white/35">Unique</p>
             </div>
           </div>
 
-          {/* Compact Actions */}
-          <div className="flex items-center gap-0.5">
-            <button onClick={() => onCopy(`https://kkoneurl.kanniyakumarione.com/${link.short_code}`)} className="p-2.5 rounded-lg hover:bg-white/5 text-white/20 hover:text-white transition-all active:scale-90" title="Copy">
-              <Copy size={16} />
+          <div className="flex items-center gap-1">
+            <button onClick={() => onCopy(`https://kkoneurl.kanniyakumarione.com/${link.short_code}`)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-white transition-colors" title="Copy short URL">
+              <Copy size={15} />
             </button>
-            <button onClick={() => onMove(link)} className="p-2.5 rounded-lg hover:bg-white/5 text-white/20 hover:text-cyan transition-all active:scale-90" title="Move to Bundle">
-              <Tag size={16} />
+            <button onClick={() => onMove(link)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-cyan transition-colors" title="Move to Bundle">
+              <Tag size={15} />
             </button>
-            <button onClick={() => navigate(`/analytics?id=${link._id || link.id}`)} className="p-2.5 rounded-lg hover:bg-white/5 text-white/20 hover:text-purple-light transition-all active:scale-90" title="Analytics">
-              <ExternalLink size={16} />
+            <button onClick={() => navigate(`/analytics?id=${link._id || link.id}`)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-purple-light transition-colors" title="Analytics">
+              <ExternalLink size={15} />
             </button>
-            <div className="w-[1px] h-4 bg-white/5 mx-1" />
-            <button onClick={() => onToggle(link._id || link.id)} className="p-2.5 rounded-lg hover:bg-white/5 text-white/20 hover:text-green transition-all active:scale-90" title={active ? 'Pause Link' : 'Activate Link'}>
-              <Clock size={16} />
+            <button onClick={() => onToggle(link._id || link.id)} className={`p-2 rounded-lg hover:bg-white/[0.06] transition-colors ${active ? 'text-white/40 hover:text-orange' : 'text-purple-light'}`} title={active ? 'Pause Link' : 'Activate Link'}>
+              <Power size={15} />
             </button>
-            <button onClick={() => onDelete(link._id || link.id)} className="p-2.5 rounded-lg hover:bg-pink/10 text-white/20 hover:text-pink transition-all active:scale-90" title="Delete">
-              <Trash2 size={16} />
+            <button onClick={() => onDelete(link._id || link.id)} className="p-2 rounded-lg hover:bg-pink/10 text-white/40 hover:text-pink transition-colors" title="Delete">
+              <Trash2 size={15} />
             </button>
           </div>
         </div>
@@ -79,7 +85,8 @@ const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove }) => {
 const Links = ({ links, onDelete, onToggle, onAdd }) => {
   const safeLinks = Array.isArray(links) ? links : [];
   const toast = useToast();
-  const [search, setSearch] = useState('');
+  const [searchParams] = useSearchParams();
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [filter, setFilter] = useState('all');
   const [selectedLink, setSelectedLink] = useState(null);
   const { refreshProfile } = useAuth();
@@ -90,48 +97,48 @@ const Links = ({ links, onDelete, onToggle, onAdd }) => {
   };
 
   const filtered = safeLinks.filter(l => {
-    const matchesSearch = !search || 
-      l.title?.toLowerCase().includes(search.toLowerCase()) || 
+    const matchesSearch = !search ||
+      l.title?.toLowerCase().includes(search.toLowerCase()) ||
       l.short_code?.toLowerCase().includes(search.toLowerCase()) ||
       l.original_url?.toLowerCase().includes(search.toLowerCase());
-    
+
     const active = l.is_active ?? l.isActive ?? true;
-    const matchesFilter = 
-      filter === 'all' || 
-      (filter === 'active' && active) || 
+    const matchesFilter =
+      filter === 'all' ||
+      (filter === 'active' && active) ||
       (filter === 'inactive' && !active);
-    
+
     return matchesSearch && matchesFilter;
   });
 
   return (
-    <div className="space-y-8 animate-fade-in max-w-7xl">
-      <div className="flex items-start justify-between gap-4">
+    <div className="space-y-6 animate-fade-in max-w-7xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black font-display tracking-tight mb-2">My Links</h1>
-          <p className="text-white/40 text-sm">Managing {safeLinks.length} links across all domains.</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-1">My Links</h1>
+          <p className="text-white/45 text-xs sm:text-sm">Managing {safeLinks.length} short links across your workspace.</p>
         </div>
-        <button className="btn btn-primary !rounded-xl active:scale-95 transition-transform" onClick={onAdd}>
-          <Plus size={18} /> Create Link
+        <button className="btn btn-primary !rounded-xl w-fit" onClick={onAdd}>
+          <Plus size={16} /> Create Link
         </button>
       </div>
 
-      {/* Controls */}
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="flex-1 flex items-center gap-3 bg-bg-card border border-white/10 px-5 py-3 rounded-2xl focus-within:border-purple focus-within:shadow-[0_0_20px_rgba(108,99,255,0.1)] transition-all shadow-xl group">
-          <Search size={20} className="text-white/20 group-focus-within:text-purple group-focus-within:scale-110 transition-all" />
-          <input 
-            className="bg-transparent border-none outline-none text-white w-full placeholder:text-white/20"
-            placeholder="Search links, slugs, URLs..."
+      {/* Filter & Search Bar */}
+      <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex-1 flex items-center gap-2.5 bg-bg-secondary border border-white/[0.08] px-4 py-2.5 rounded-xl focus-within:border-purple/60 transition-colors">
+          <Search size={16} className="text-white/30 shrink-0" />
+          <input
+            className="bg-transparent border-none outline-none text-sm text-white w-full placeholder:text-white/25"
+            placeholder="Search by title, slug, or destination URL..."
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
         </div>
-        <div className="flex bg-bg-card border border-white/10 p-1 rounded-2xl shadow-inner">
+        <div className="inline-flex bg-bg-secondary border border-white/[0.08] p-1 rounded-xl w-fit">
           {['all', 'active', 'inactive'].map(f => (
             <button
               key={f}
-              className={`px-6 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all active:scale-95 ${filter === f ? 'bg-purple text-white shadow-lg shadow-purple/20' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
+              className={`px-4 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${filter === f ? 'bg-white/[0.1] text-white' : 'text-white/40 hover:text-white'}`}
               onClick={() => setFilter(f)}
             >
               {f}
@@ -140,27 +147,34 @@ const Links = ({ links, onDelete, onToggle, onAdd }) => {
         </div>
       </div>
 
-      {/* Grid */}
-      <div className="space-y-4">
+      {/* Links List */}
+      <div className="space-y-3">
         {filtered.length === 0 ? (
-          <div className="py-20 text-center animate-fade-in">
-            <div className="w-20 h-20 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-6 group hover:scale-110 transition-transform">
-              <Link2 size={32} className="text-white/20 group-hover:text-purple transition-colors" />
+          <div className="card py-16 text-center">
+            <div className="w-12 h-12 bg-white/[0.04] border border-white/[0.08] rounded-xl flex items-center justify-center mx-auto mb-4 text-white/30">
+              <Link2 size={22} />
             </div>
-            <h3 className="font-bold text-xl mb-2">No links found</h3>
-            <p className="text-white/40">Try adjusting your search or create a new link.</p>
+            <h3 className="font-bold text-base text-white mb-1">No links found</h3>
+            <p className="text-xs text-white/40">Try adjusting your search or create a new short link.</p>
           </div>
         ) : (
           filtered.map(link => (
-            <LinkCard key={link._id || link.id} link={link} onDelete={onDelete} onToggle={onToggle} onCopy={handleCopy} onMove={setSelectedLink} />
+            <LinkCard
+              key={link._id || link.id}
+              link={link}
+              onDelete={onDelete}
+              onToggle={onToggle}
+              onCopy={handleCopy}
+              onMove={setSelectedLink}
+            />
           ))
         )}
       </div>
 
       {selectedLink && (
-        <MoveToBundleModal 
-          link={selectedLink} 
-          onClose={() => setSelectedLink(null)} 
+        <MoveToBundleModal
+          link={selectedLink}
+          onClose={() => setSelectedLink(null)}
           onUpdate={refreshProfile}
         />
       )}

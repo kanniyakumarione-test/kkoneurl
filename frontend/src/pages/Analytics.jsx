@@ -177,15 +177,15 @@ const Analytics = ({ links }) => {
                 <AreaChart width={trendChartWidth} height={220} data={chartData}>
                   <defs>
                     <linearGradient id="aG" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#6c63ff" stopOpacity={0.3} />
-                      <stop offset="100%" stopColor="#6c63ff" stopOpacity={0} />
+                      <stop offset="0%" stopColor="#10b981" stopOpacity={0.32} />
+                      <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
                   <XAxis dataKey="date" hide />
                   <YAxis hide />
-                  <Tooltip contentStyle={{ background: '#13131f', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }} />
-                  <Area type="monotone" dataKey="clicks" stroke="#6c63ff" strokeWidth={3} fill="url(#aG)" />
+                  <Tooltip contentStyle={{ background: '#131318', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }} />
+                  <Area type="monotone" dataKey="clicks" stroke="#10b981" strokeWidth={2.5} fill="url(#aG)" />
                 </AreaChart>
               ) : null}
           </div>

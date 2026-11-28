@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sparkles, CreditCard, Zap, Shield, BarChart3, Globe, Crown, Lock } from 'lucide-react';
+import { Sparkles, CreditCard, Zap, Shield, BarChart3, Globe, Crown, Lock, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { PayPalButtons } from '@paypal/react-paypal-js';
@@ -9,7 +9,7 @@ const Upgrade = () => {
   const { profile, refreshProfile, user } = useAuth();
   const toast = useToast();
   const [loading, setLoading] = useState(false);
-  const [method, setMethod] = useState('domestic'); // 'domestic' or 'global'
+  const [method, setMethod] = useState('domestic');
 
   const handleRazorpayPayment = async () => {
     try {
@@ -39,13 +39,13 @@ const Upgrade = () => {
               userId: userId
             });
             await refreshProfile();
-            toast('Payment successful! Pro activated 🚀', 'success');
+            toast('Payment successful! Pro activated.', 'success');
           } catch {
             toast('Payment verification failed. Contact support if charged.', 'error');
           }
         },
         prefill: { name: profile?.displayName || '', email: user?.email || '' },
-        theme: { color: '#8B5CF6' },
+        theme: { color: '#10b981' },
       };
 
       const rzp = new window.Razorpay(options);
@@ -59,137 +59,121 @@ const Upgrade = () => {
 
   if (profile?.plan === 'pro') {
     return (
-      <div className="max-w-4xl mx-auto py-24 px-6 text-center animate-fade-in">
-        <div className="w-24 h-24 bg-gradient-to-tr from-purple to-pink rounded-[2rem] flex items-center justify-center text-white mx-auto mb-10 shadow-2xl shadow-purple/30">
-          <Crown size={48} fill="white" />
+      <div className="max-w-2xl mx-auto py-20 px-6 text-center animate-fade-in">
+        <div className="w-16 h-16 bg-purple/15 border border-purple/30 rounded-2xl flex items-center justify-center text-purple-light mx-auto mb-6">
+          <Crown size={30} />
         </div>
-        <h1 className="text-6xl font-black tracking-tighter mb-4 text-white">Elite Pro Active</h1>
-        <p className="text-white/40 text-xl font-medium mb-12">Your account is fully upgraded. Enjoy the freedom.</p>
-        <div className="inline-flex items-center gap-3 px-10 py-5 bg-white/5 rounded-full border border-white/10 text-purple-light font-black text-xs uppercase tracking-[0.3em]">
-           {profile.proUntil ? `Valid until ${new Date(profile.proUntil).toLocaleDateString()}` : 'Active Pro Plan'}
+        <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3 text-white">Pro Membership Active</h1>
+        <p className="text-white/50 text-sm sm:text-base mb-8">Your workspace has full access to unlimited links, custom slugs, and deep analytics.</p>
+        <div className="inline-flex items-center gap-2 px-5 py-2.5 bg-bg-card rounded-xl border border-white/[0.08] text-purple-light font-mono text-xs">
+          <CheckCircle2 size={14} />
+          {profile.proUntil ? `Valid until ${new Date(profile.proUntil).toLocaleDateString()}` : 'Active Pro Plan'}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center py-12 px-6 relative animate-fade-in">
-      {/* Background Decor */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(108,99,255,0.08)_0%,transparent_70%)]" />
-      </div>
-
-      <div className="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-2 bg-white/[0.03] border border-white/10 rounded-[3.5rem] overflow-hidden shadow-2xl backdrop-blur-3xl">
-        
-        {/* Left Side: Branding & Features */}
-        <div className="p-12 lg:p-20 space-y-12 bg-gradient-to-br from-purple/10 via-transparent to-cyan/5">
-          <div className="space-y-6">
-            <div className="w-16 h-16 bg-purple rounded-2xl flex items-center justify-center text-white shadow-xl shadow-purple/20">
-              <Sparkles size={32} fill="white" />
-            </div>
-            <h1 className="text-5xl lg:text-6xl font-black tracking-tight leading-[0.9]">
-              Upgrade to <br />
-              <span className="text-purple-light">Pro Access</span>
+    <div className="max-w-5xl mx-auto py-6 animate-fade-in">
+      <div className="grid grid-cols-1 lg:grid-cols-2 bg-bg-card border border-white/[0.08] rounded-3xl overflow-hidden shadow-2xl">
+        {/* Left: Plan Benefits */}
+        <div className="p-8 sm:p-12 space-y-8 bg-gradient-to-br from-purple/[0.08] via-transparent to-cyan/[0.04]">
+          <div className="space-y-4">
+            <span className="badge bg-purple/15 text-purple-light border border-purple/25 text-[11px] uppercase tracking-wider">
+              <Sparkles size={12} /> KKOneURL Pro
+            </span>
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+              Unlock unlimited scale.
             </h1>
-            <p className="text-white/40 text-lg font-medium leading-relaxed">
-              Remove all limitations and unlock the full potential of your link ecosystem.
+            <p className="text-white/50 text-sm leading-relaxed">
+              Remove all link caps and unlock custom slugs, rich media bio embeds, geo-analytics, and REST API keys.
             </p>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-4">
             {[
-              { icon: <Zap size={18} />, text: "Unlimited Short Links" },
-              { icon: <BarChart3 size={18} />, text: "Deep Geo & Device Analytics" },
-              { icon: <Globe size={18} />, text: "Premium Bio Page Themes" },
-              { icon: <Shield size={18} />, text: "Priority Developer API" }
-            ].map((f, i) => (
-              <div key={i} className="flex items-center gap-4 text-white/60 group">
-                <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center group-hover:text-purple-light transition-colors">{f.icon}</div>
-                <span className="font-bold text-sm tracking-tight">{f.text}</span>
+              { icon: <Zap size={16} />, text: 'Unlimited Short Links & Custom Slugs' },
+              { icon: <BarChart3 size={16} />, text: 'Deep Country, Device & Browser Analytics' },
+              { icon: <Globe size={16} />, text: 'Custom Bio Page Themes & Media Embeds' },
+              { icon: <Shield size={16} />, text: 'Developer REST API Access' }
+            ].map((f) => (
+              <div key={f.text} className="flex items-center gap-3 text-sm text-white/75">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-purple-light shrink-0">
+                  {f.icon}
+                </div>
+                <span className="font-medium">{f.text}</span>
               </div>
             ))}
           </div>
 
-          <div className="pt-6 border-t border-white/5 flex items-center gap-4 text-white/20">
-             <Lock size={16} />
-             <p className="text-[10px] font-black uppercase tracking-[0.2em]">Bank-grade 256-bit encryption</p>
+          <div className="pt-6 border-t border-white/[0.06] flex items-center gap-2.5 text-white/35 text-xs">
+            <Lock size={14} />
+            <span>256-bit encrypted checkout • Cancel anytime</span>
           </div>
         </div>
 
-        {/* Right Side: Pricing & Checkout */}
-        <div className="p-12 lg:p-20 bg-black/40 flex flex-col justify-center space-y-12 border-l border-white/5">
-          
-          <div className="space-y-8">
-            <div className="flex p-1.5 bg-white/5 rounded-2xl border border-white/5">
-              <button 
+        {/* Right: Checkout */}
+        <div className="p-8 sm:p-12 bg-bg-secondary/70 flex flex-col justify-center space-y-8 border-t lg:border-t-0 lg:border-l border-white/[0.06]">
+          <div className="space-y-6">
+            <div className="flex p-1 bg-bg-primary rounded-xl border border-white/[0.08]">
+              <button
                 onClick={() => setMethod('domestic')}
-                className={`flex-1 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${method === 'domestic' ? 'bg-purple text-white shadow-lg shadow-purple/20' : 'text-white/30 hover:text-white'}`}
+                className={`flex-1 py-2.5 rounded-lg text-xs font-semibold transition-all ${method === 'domestic' ? 'bg-white/[0.1] text-white' : 'text-white/40 hover:text-white'}`}
               >
-                Domestic (India)
+                India (INR)
               </button>
-              <button 
+              <button
                 onClick={() => setMethod('global')}
-                className={`flex-1 py-3 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all ${method === 'global' ? 'bg-cyan text-black shadow-lg shadow-cyan/20' : 'text-white/30 hover:text-white'}`}
+                className={`flex-1 py-2.5 rounded-lg text-xs font-semibold transition-all ${method === 'global' ? 'bg-white/[0.1] text-white' : 'text-white/40 hover:text-white'}`}
               >
-                Global (Intl)
+                International (USD)
               </button>
             </div>
 
-            <div className="space-y-2">
+            <div>
               <div className="flex items-baseline gap-2">
-                <span className="text-6xl font-black text-white">
+                <span className="text-5xl font-extrabold text-white tracking-tight">
                   {method === 'domestic' ? '₹399' : '$5.00'}
                 </span>
-                <span className="text-white/20 font-bold uppercase tracking-widest text-sm">/ Month</span>
+                <span className="text-white/40 text-sm font-medium">/ month</span>
               </div>
-              <p className="text-white/40 text-xs font-medium">Billed monthly. Cancel anytime.</p>
+              <p className="text-white/40 text-xs mt-1.5">Instant activation upon payment verification.</p>
             </div>
           </div>
 
-          <div className="space-y-6">
+          <div>
             {method === 'domestic' ? (
-              <button 
+              <button
                 onClick={handleRazorpayPayment}
                 disabled={loading}
-                className="w-full py-5 bg-white text-black font-black rounded-2xl shadow-xl hover:bg-purple-light hover:text-white transition-all duration-300 flex items-center justify-center gap-3 uppercase tracking-[0.2em] text-[11px]"
+                className="btn btn-primary w-full !py-3.5 !rounded-xl"
               >
-                <CreditCard size={18} /> {loading ? 'Initializing...' : 'Checkout via Razorpay'}
+                <CreditCard size={17} /> {loading ? 'Initializing...' : 'Pay with Razorpay'}
               </button>
             ) : (
-              <div className="space-y-4">
-                <div className="rounded-2xl overflow-hidden border border-white/10 bg-white/[0.02] p-6 text-center space-y-4">
-                   <p className="text-[10px] font-black text-white/20 uppercase tracking-[0.3em]">International Checkout</p>
-                   <PayPalButtons
-                    style={{ label: 'subscribe', layout: 'vertical', color: 'blue', shape: 'rect', height: 50 }}
-                    createSubscription={(data, actions) => {
-                      return actions.subscription.create({
-                        plan_id: 'P-6XB22278MB2849041NICLVSA',
-                        custom_id: profile?.id || user?.uid
-                      });
-                    }}
-                    onApprove={async (data) => {
-                      try {
-                        await api.verifyPayPalSubscription(data.subscriptionID);
-                        await refreshProfile();
-                        toast('Global Pro Activated!', 'success');
-                      } catch {
-                        toast('PayPal verification failed. Contact support if charged.', 'error');
-                      }
-                    }}
-                  />
-                </div>
+              <div className="rounded-2xl border border-white/[0.08] bg-bg-primary/60 p-5 space-y-3">
+                <p className="text-[11px] font-semibold text-white/40 text-center uppercase tracking-wider">PayPal Subscription</p>
+                <PayPalButtons
+                  style={{ label: 'subscribe', layout: 'vertical', color: 'blue', shape: 'rect', height: 45 }}
+                  createSubscription={(data, actions) => {
+                    return actions.subscription.create({
+                      plan_id: 'P-6XB22278MB2849041NICLVSA',
+                      custom_id: profile?.id || user?.uid
+                    });
+                  }}
+                  onApprove={async (data) => {
+                    try {
+                      await api.verifyPayPalSubscription(data.subscriptionID);
+                      await refreshProfile();
+                      toast('Global Pro Activated!', 'success');
+                    } catch {
+                      toast('PayPal verification failed. Contact support if charged.', 'error');
+                    }
+                  }}
+                />
               </div>
             )}
           </div>
-
-          <div className="flex flex-col items-center text-center space-y-3">
-             <div className="flex items-center gap-2 px-4 py-2 bg-purple/10 rounded-full border border-purple/20 text-purple-light text-[10px] font-black uppercase tracking-widest">
-                <Shield size={12} fill="currentColor" className="opacity-50" /> 1,248 Active Pro Members
-             </div>
-             <p className="text-[11px] text-white/30 font-medium">Join the fastest growing community of link experts.</p>
-          </div>
-
-
         </div>
       </div>
     </div>

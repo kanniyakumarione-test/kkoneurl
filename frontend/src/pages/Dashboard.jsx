@@ -1,35 +1,31 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  TrendingUp, Link2, MousePointerClick, Users, Sparkles
+  TrendingUp, Link2, MousePointerClick, Users, Sparkles, ArrowUpRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import ReferralRewards from '../components/ReferralRewards';
 
-const StatCard = ({ icon, label, value, change, color, borderColor }) => (
-  <div className={`card relative overflow-hidden group hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 shadow-glow-sm hover:shadow-${color}/10 cursor-default`}>
-    <div className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${borderColor} opacity-30 group-hover:opacity-100 transition-opacity duration-500`} />
+const StatCard = ({ icon, label, value, accentClass }) => (
+  <div className="card relative overflow-hidden group hover:border-white/[0.15] transition-all duration-200 cursor-default !p-5">
     <div className="flex items-center justify-between mb-4">
-      <div className={`w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-${color} group-hover:scale-110 transition-transform duration-500`}>
+      <div className={`w-9 h-9 rounded-xl border flex items-center justify-center ${accentClass}`}>
         {icon}
       </div>
-      {change !== 0 && (
-        <span className={`badge ${change >= 0 ? 'bg-green/10 text-green' : 'bg-pink/10 text-pink'}`}>
-          {change >= 0 ? '+' : ''}{change}%
-        </span>
-      )}
+      <span className="text-[11px] font-medium text-white/30">Live</span>
     </div>
-    <div className="text-3xl font-black font-display tracking-tight mb-1 group-hover:translate-x-1 transition-transform duration-500">{value.toLocaleString()}</div>
-    <div className="text-sm text-white/40 font-medium">{label}</div>
+    <div className="text-2xl sm:text-3xl font-extrabold font-display tracking-tight text-white mb-0.5">
+      {value}
+    </div>
+    <div className="text-xs text-white/45 font-medium">{label}</div>
   </div>
 );
 
 const Dashboard = ({ links }) => {
   const navigate = useNavigate();
   const { profile } = useAuth();
-  const safeLinks = Array.isArray(links) ? links : [];
+  const safeLinks = useMemo(() => (Array.isArray(links) ? links : []), [links]);
   const [period, setPeriod] = useState('7d');
 
   const { totalClicks, totalUnique } = useMemo(() => {
@@ -46,21 +42,17 @@ const Dashboard = ({ links }) => {
       daily.forEach(d => {
         if (d.date >= startDateStr) clicks += d.clicks;
       });
-      // Unique clicks are harder to filter by date without a separate table, 
-      // so we'll approximate or use total unique if date isn't stored per unique click.
-      // For now, let's keep unique clicks as total or approximate.
-      unique += (link.unique_clicks || link.uniqueClicks || 0); 
+      unique += (link.unique_clicks || link.uniqueClicks || 0);
     });
 
     return { totalClicks: clicks, totalUnique: unique };
   }, [safeLinks, period]);
-  
+
   const chartData = useMemo(() => {
     const days = period === '7d' ? 7 : period === '30d' ? 30 : 90;
     const data = [];
     const now = new Date();
-    
-    // Create a map of existing clicks
+
     const clickMap = {};
     safeLinks.forEach(link => {
       const daily = link.daily_clicks || link.dailyClicks || [];
@@ -69,7 +61,6 @@ const Dashboard = ({ links }) => {
       });
     });
 
-    // Fill in every day in the range
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date();
       d.setDate(now.getDate() - i);
@@ -85,28 +76,29 @@ const Dashboard = ({ links }) => {
   }, [safeLinks, period]);
 
   const topLinks = [...safeLinks].sort((a, b) => (b.clicks || 0) - (a.clicks || 0)).slice(0, 5);
+  const avgCtr = totalClicks > 0 ? `${Math.round((totalUnique / totalClicks) * 100)}%` : '0%';
 
   return (
-    <div className="space-y-8 animate-fade-in max-w-7xl w-full overflow-hidden">
+    <div className="space-y-6 animate-fade-in max-w-7xl w-full">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3 mb-2">
-            <h1 className="text-3xl font-black font-display tracking-tight">Dashboard</h1>
+          <div className="flex items-center gap-2.5 mb-1">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">Overview</h1>
             {profile?.plan === 'pro' && (
-              <span className="bg-purple/20 text-purple-light text-[10px] font-black px-3 py-1 rounded-full border border-purple/30 uppercase tracking-widest flex items-center gap-1">
+              <span className="badge bg-purple/10 text-purple-light border border-purple/25 text-[10px] uppercase tracking-wider">
                 <Sparkles size={10} /> Pro
               </span>
             )}
           </div>
-          <p className="text-white/40 text-sm">Welcome back! Tracking {safeLinks.length} active links.</p>
+          <p className="text-white/45 text-xs sm:text-sm">Tracking {safeLinks.length} links across your workspace.</p>
         </div>
 
-        <div className="flex bg-bg-card border border-white/10 p-1 rounded-xl">
+        <div className="inline-flex bg-bg-secondary border border-white/[0.08] p-1 rounded-xl w-fit">
           {['7d', '30d', '90d'].map(p => (
             <button
               key={p}
-              className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${period === p ? 'bg-purple text-white shadow-lg shadow-purple/20' : 'text-white/40 hover:text-white'}`}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${period === p ? 'bg-white/[0.1] text-white' : 'text-white/40 hover:text-white'}`}
               onClick={() => setPeriod(p)}
             >
               {p}
@@ -115,25 +107,45 @@ const Dashboard = ({ links }) => {
         </div>
       </div>
 
-      {/* Stats */}
+      {/* KPI Bento Row */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={<MousePointerClick size={20} />} label="Total Clicks" value={totalClicks} change={0} color="purple" borderColor="from-purple to-purple-light" />
-        <StatCard icon={<Users size={20} />} label="Unique Visitors" value={totalUnique} change={0} color="cyan" borderColor="from-cyan to-purple" />
-        <StatCard icon={<Link2 size={20} />} label="Active Links" value={safeLinks.length} change={0} color="green" borderColor="from-green to-cyan" />
-        <StatCard icon={<TrendingUp size={20} />} label="Avg. CTR" value={safeLinks.length ? ((totalClicks / (safeLinks.length * 100)) * 100).toFixed(1) + '%' : '0%'} change={0} color="pink" borderColor="from-pink to-orange" />
+        <StatCard
+          icon={<MousePointerClick size={18} />}
+          label="Period Clicks"
+          value={totalClicks.toLocaleString()}
+          accentClass="bg-purple/10 border-purple/20 text-purple-light"
+        />
+        <StatCard
+          icon={<Users size={18} />}
+          label="Unique Visitors"
+          value={totalUnique.toLocaleString()}
+          accentClass="bg-cyan/10 border-cyan/20 text-cyan"
+        />
+        <StatCard
+          icon={<Link2 size={18} />}
+          label="Total Links"
+          value={safeLinks.length.toLocaleString()}
+          accentClass="bg-green/10 border-green/20 text-green"
+        />
+        <StatCard
+          icon={<TrendingUp size={18} />}
+          label="Unique Ratio"
+          value={avgCtr}
+          accentClass="bg-orange/10 border-orange/20 text-orange"
+        />
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-6">
-        {/* Main Chart */}
-        <div className="card lg:col-span-2 overflow-hidden w-full">
-          <div className="flex items-center justify-between mb-8">
+      {/* Main Chart & Top Links */}
+      <div className="grid lg:grid-cols-3 gap-5">
+        <div className="card lg:col-span-2 overflow-hidden">
+          <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="font-bold">Click Traffic</h3>
-              <p className="text-xs text-white/30">Last {period === '7d' ? '7' : period === '30d' ? '30' : '90'} days data</p>
+              <h3 className="font-bold text-base text-white">Click Traffic</h3>
+              <p className="text-xs text-white/40">Last {period === '7d' ? '7' : period === '30d' ? '30' : '90'} days activity</p>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 bg-purple rounded-full animate-pulse" />
-              <span className="text-[10px] font-bold tracking-widest text-white/40 uppercase">Realtime</span>
+            <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-purple/10 border border-purple/20">
+              <span className="w-1.5 h-1.5 bg-purple-light rounded-full animate-pulse" />
+              <span className="text-[10px] font-bold tracking-wider text-purple-light uppercase">Live</span>
             </div>
           </div>
           <div style={{ height: 240, width: '100%', minWidth: 0 }}>
@@ -141,57 +153,62 @@ const Dashboard = ({ links }) => {
               <AreaChart data={chartData}>
                 <defs>
                   <linearGradient id="pgrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6c63ff" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#6c63ff" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.32} />
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                <XAxis dataKey="date" hide />
+                <XAxis dataKey="displayDate" tick={{ fill: 'rgba(255,255,255,0.3)', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <YAxis hide />
-                <Tooltip 
-                  contentStyle={{ background: '#13131f', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
-                  itemStyle={{ color: '#9b94ff', fontWeight: 'bold' }}
+                <Tooltip
+                  contentStyle={{ background: '#131318', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px', fontSize: '12px' }}
+                  itemStyle={{ color: '#34d399', fontWeight: 'bold' }}
                 />
-                <Area type="monotone" dataKey="clicks" stroke="#6c63ff" strokeWidth={3} fillOpacity={1} fill="url(#pgrad)" />
+                <Area type="monotone" dataKey="clicks" stroke="#10b981" strokeWidth={2.5} fillOpacity={1} fill="url(#pgrad)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Top Links */}
-        <div className="card overflow-hidden w-full flex flex-col">
-          <h3 className="font-bold mb-6">Top Links</h3>
-          <div className="space-y-4">
-            {topLinks.map((link, i) => (
-              <div 
-                key={link._id || link.id || i} 
-                className="flex items-center gap-4 p-2 -mx-2 rounded-xl hover:bg-white/[0.04] hover:translate-x-1 transition-all duration-300 group cursor-pointer"
-                onClick={() => navigate(`/links`)}
-              >
-                <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-xs font-black text-white/20 group-hover:text-purple group-hover:bg-purple/10 transition-all">
-                  #{i + 1}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-bold truncate group-hover:text-white transition-colors">{link.title || link.short_code}</p>
-                  <p className="text-[11px] text-purple-light/70 truncate">kkoneurl.kanniyakumarione.com/{link.short_code}</p>
-                </div>
-                <div className="text-right flex flex-col items-end justify-center h-full group-hover:scale-110 transition-transform">
-                  <p className="text-sm font-black leading-tight">{(link.clicks || 0).toLocaleString()}</p>
-                  <p className="text-[10px] text-white/20 uppercase font-bold tracking-widest leading-none">clicks</p>
-                </div>
-              </div>
-            ))}
+        <div className="card flex flex-col">
+          <div className="flex items-center justify-between mb-5">
+            <h3 className="font-bold text-base text-white">Top Performing</h3>
+            <button onClick={() => navigate('/links')} className="text-xs font-semibold text-purple-light hover:text-white flex items-center gap-1">
+              View all <ArrowUpRight size={13} />
+            </button>
           </div>
-          <button 
-            onClick={() => navigate('/links')}
-            className="w-full mt-8 py-3 rounded-xl border border-white/5 text-xs font-bold text-white/30 hover:bg-white/5 hover:text-white transition-all uppercase tracking-widest"
-          >
-            View All Links
-          </button>
+          <div className="space-y-2 flex-1">
+            {topLinks.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-white/30 py-10">
+                No links created yet
+              </div>
+            ) : (
+              topLinks.map((link, i) => (
+                <div
+                  key={link._id || link.id || i}
+                  className="flex items-center gap-3 p-2.5 -mx-2 rounded-xl hover:bg-white/[0.04] transition-colors cursor-pointer group"
+                  onClick={() => navigate(`/analytics?id=${link._id || link.id}`)}
+                >
+                  <div className="w-7 h-7 rounded-lg bg-white/[0.04] border border-white/[0.06] flex items-center justify-center text-[11px] font-mono font-bold text-white/40 group-hover:text-purple-light group-hover:border-purple/30">
+                    {i + 1}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-bold text-white truncate">{link.title || link.short_code}</p>
+                    <p className="text-[11px] font-mono text-white/40 truncate">/{link.short_code}</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-xs font-bold text-white">{(link.clicks || 0).toLocaleString()}</p>
+                    <p className="text-[10px] text-white/30">clicks</p>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Referral & Rewards System */}
+      {/* Referral Program */}
       <ReferralRewards />
     </div>
   );
