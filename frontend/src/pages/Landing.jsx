@@ -247,9 +247,9 @@ const Landing = () => {
 
       <main className="relative z-10">
         {/* Hero Section */}
-        <section className="pt-24 sm:pt-28 pb-16 px-6 sm:px-10 lg:px-12 max-w-[1380px] mx-auto">
-          <div className="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-            <div className="lg:col-span-7 text-center lg:text-left">
+        <section className="pt-28 sm:pt-32 pb-16 px-4 sm:px-10 lg:px-12 max-w-[1380px] mx-auto">
+          <div className="grid lg:grid-cols-12 gap-10 lg:gap-10 items-center">
+            <div className="lg:col-span-7 min-w-0 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-xs font-medium text-white/75 mb-7">
                 <span className="w-2 h-2 rounded-full bg-purple animate-pulse" />
                 <span>Next-gen link infrastructure</span>
@@ -295,21 +295,21 @@ const Landing = () => {
             </div>
 
             {/* Right: Crisp Bento Telemetry Card */}
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl bg-bg-card/95 border border-white/[0.08] p-6 shadow-[0_24px_70px_rgba(0,0,0,0.6)] relative overflow-hidden">
+            <div className="lg:col-span-5 min-w-0">
+              <div className="rounded-2xl bg-bg-card/95 border border-white/[0.08] p-5 sm:p-6 shadow-[0_24px_70px_rgba(0,0,0,0.6)] relative overflow-hidden">
                 <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-purple/50 to-transparent" />
 
-                <div className="flex items-center justify-between mb-6">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-xl bg-purple/10 border border-purple/20 flex items-center justify-center text-purple-light">
+                <div className="flex items-center justify-between gap-2 mb-6">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-xl bg-purple/10 border border-purple/20 flex items-center justify-center text-purple-light shrink-0">
                       <Activity size={18} strokeWidth={1.75} />
                     </div>
-                    <div>
-                      <p className="text-sm font-bold text-white">Live Link Telemetry</p>
-                      <p className="text-[11px] font-mono text-white/40">kkoneurl.kanniyakumarione.com/launch</p>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-white truncate">Live Link Telemetry</p>
+                      <p className="text-[11px] font-mono text-white/40 truncate">kkoneurl.kanniyakumarione.com/launch</p>
                     </div>
                   </div>
-                  <span className="badge bg-purple/10 text-purple-light border border-purple/20 text-[11px]">
+                  <span className="badge bg-purple/10 text-purple-light border border-purple/20 text-[11px] shrink-0">
                     <span className="w-1.5 h-1.5 rounded-full bg-purple-light animate-pulse" /> Live
                   </span>
                 </div>
@@ -493,9 +493,9 @@ const Landing = () => {
         </section>
 
         {/* Developer API Showcase */}
-        <section className="py-20 px-6 sm:px-10 lg:px-12 max-w-[1380px] mx-auto">
+        <section className="py-20 px-4 sm:px-10 lg:px-12 max-w-[1380px] mx-auto">
           <div className="grid lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-5 space-y-5">
+            <div className="lg:col-span-5 min-w-0 space-y-5">
               <p className="text-xs font-bold uppercase tracking-[0.2em] text-purple-light flex items-center gap-2">
                 <Terminal size={14} /> Developer First
               </p>
@@ -512,7 +512,7 @@ const Landing = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-7 rounded-2xl bg-[#0c0c10] border border-white/[0.09] overflow-hidden shadow-2xl">
+            <div className="lg:col-span-7 min-w-0 w-full rounded-2xl bg-[#0c0c10] border border-white/[0.09] overflow-hidden shadow-2xl">
               <div className="px-4 py-3 border-b border-white/[0.07] bg-white/[0.02] flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-pink/60" />
@@ -720,23 +720,33 @@ const Landing = () => {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/[0.06] bg-bg-secondary/60 py-14 px-6 sm:px-10 lg:px-12">
-        <div className="max-w-[1380px] mx-auto">
-          <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-10 mb-12">
-            <div className="md:col-span-2">
-              <div className="flex items-center gap-2.5 mb-4">
-                <BrandMark size={30} />
-                <span className="font-display text-lg font-extrabold text-white">kkoneurl</span>
-              </div>
-              <p className="text-sm text-white/45 max-w-sm leading-relaxed mb-4">
-                Modern link management, QR studio, and real-time analytics for teams and creators.
+      <footer className="relative border-t border-white/[0.07] bg-bg-secondary/70 pt-16 pb-10 px-6 sm:px-10 lg:px-12 overflow-hidden">
+        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-purple/40 to-transparent" />
+
+        <div className="max-w-[1380px] mx-auto relative z-10">
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-8 lg:gap-12 mb-14">
+            {/* Brand Column */}
+            <div className="col-span-2 space-y-4">
+              <Link to="/" className="inline-flex items-center gap-2.5">
+                <BrandMark size={32} />
+                <span className="font-display text-lg font-extrabold text-white tracking-tight">
+                  kkone<span className="text-purple-light">url</span>
+                </span>
+              </Link>
+              <p className="text-sm text-white/45 max-w-xs leading-relaxed">
+                Precision link infrastructure, QR studio, and real-time analytics for modern teams and creators.
               </p>
-              <a href="mailto:softgenzservices@gmail.com" className="text-xs font-semibold text-purple-light hover:underline">
-                softgenzservices@gmail.com
-              </a>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple/10 border border-purple/20 text-[11px] font-semibold text-purple-light">
+                  <span className="w-1.5 h-1.5 rounded-full bg-purple-light animate-pulse" />
+                  All systems operational
+                </span>
+              </div>
             </div>
+
+            {/* Product */}
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white/40 mb-4">Product</h4>
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/40 mb-4">Product</h4>
               <ul className="space-y-2.5 text-sm text-white/60">
                 <li><a href="#features" className="hover:text-white transition-colors">Features</a></li>
                 <li><a href="#use-cases" className="hover:text-white transition-colors">Use Cases</a></li>
@@ -744,28 +754,57 @@ const Landing = () => {
                 <li><a href="#faq" className="hover:text-white transition-colors">FAQ</a></li>
               </ul>
             </div>
+
+            {/* Capabilities */}
             <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white/40 mb-4">Resources</h4>
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/40 mb-4">Capabilities</h4>
+              <ul className="space-y-2.5 text-sm text-white/60">
+                <li><Link to="/qr" className="hover:text-white transition-colors">QR Studio</Link></li>
+                <li><Link to="/bio" className="hover:text-white transition-colors">Bio Pages</Link></li>
+                <li><Link to="/analytics" className="hover:text-white transition-colors">Analytics</Link></li>
+                <li><Link to="/upgrade" className="hover:text-white transition-colors">KKOneURL Pro</Link></li>
+              </ul>
+            </div>
+
+            {/* Developers */}
+            <div>
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/40 mb-4">Developers</h4>
+              <ul className="space-y-2.5 text-sm text-white/60">
+                <li><Link to="/api-docs" className="hover:text-white transition-colors">API Docs</Link></li>
+                <li><Link to="/settings" className="hover:text-white transition-colors">API Keys</Link></li>
+                <li><a href="mailto:softgenzservices@gmail.com" className="hover:text-white transition-colors">Support</a></li>
+              </ul>
+            </div>
+
+            {/* Legal */}
+            <div>
+              <h4 className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/40 mb-4">Legal</h4>
               <ul className="space-y-2.5 text-sm text-white/60">
                 <li><Link to="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
                 <li><Link to="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
-                <li><Link to="/api-docs" className="hover:text-white transition-colors">Developer API</Link></li>
               </ul>
             </div>
           </div>
 
-          <div className="pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/35">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5"><Globe2 size={13} /> Global Edge</span>
-              <span className="flex items-center gap-1.5"><Shield size={13} /> TLS Encrypted</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-4">
+          <div className="pt-8 border-t border-white/[0.06] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/40">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4">
               <span>© {new Date().getFullYear()} KKOneURL</span>
+              <span className="text-white/15">•</span>
+              <span className="flex items-center gap-1.5"><Globe2 size={13} className="text-purple-light" /> Global Edge</span>
+              <span className="flex items-center gap-1.5"><Shield size={13} className="text-cyan" /> TLS Encrypted</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <a
+                href="mailto:softgenzservices@gmail.com"
+                className="text-white/50 hover:text-white transition-colors"
+              >
+                softgenzservices@gmail.com
+              </a>
               <a
                 href="https://softgenz.kanniyakumarione.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-white/60 hover:text-white transition-colors"
+                className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] text-white/65 hover:text-white hover:border-white/20 transition-all"
               >
                 Built by <span className="text-purple-light font-semibold">SoftGenz</span>
               </a>
