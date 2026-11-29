@@ -12,16 +12,38 @@ const isSafeHttpUrl = (value) => {
 
 exports.shortenUrl = async (req, res) => {
   try {
-    const { originalUrl, customSlug, title, password, expiresAt, tags, device_routing, geo_redirects, ab_test, abEnabled, urlB, abSplit } = req.body;
+    const { originalUrl, customSlug, title, password, expiresAt, maxClicks, tags, device_routing, geo_redirects, ab_test, abEnabled, urlB, abSplit, utm_params, pixels } = req.body;
     if (!isSafeHttpUrl(originalUrl)) {
       return res.status(400).json({ message: 'Please provide a valid http:// or https:// URL.' });
     }
     
-    // 🛡️ Pro Only: Custom Slugs (Admin Bypass)
-    if (customSlug && req.user.plan !== 'pro' && !req.user.isAdmin) {
-      return res.status(403).json({ 
-        message: 'Custom slugs are a Pro feature. Upgrade to choose your own link names!' 
-      });
+    const isProOrAdmin = req.user.plan === 'pro' || req.user.isAdmin;
+    const abTestRequested = Boolean(ab_test?.enabled ?? abEnabled);
+    const hasGeoRedirects = geo_redirects && typeof geo_redirects === 'object' && Object.keys(geo_redirects).length > 0;
+    const hasUtmParams = utm_params && typeof utm_params === 'object' && Object.values(utm_params).some(v => typeof v === 'string' && v.trim());
+    const hasPixels = pixels && typeof pixels === 'object' && (pixels.metaPixelId?.trim() || pixels.gaMeasurementId?.trim());
+    const parsedMaxClicks = maxClicks ? Number(maxClicks) : null;
+    const hasMaxClicks = Number.isFinite(parsedMaxClicks) && parsedMaxClicks > 0;
+
+    if (!isProOrAdmin) {
+      if (customSlug) {
+        return res.status(403).json({ message: 'Custom slugs are a Pro feature. Upgrade to choose your own link names!' });
+      }
+      if (abTestRequested) {
+        return res.status(403).json({ message: 'A/B split testing is a Pro feature.' });
+      }
+      if (hasGeoRedirects) {
+        return res.status(403).json({ message: 'Geo-targeted redirects are a Pro feature.' });
+      }
+      if (hasUtmParams) {
+        return res.status(403).json({ message: 'UTM campaign builder is a Pro feature.' });
+      }
+      if (hasPixels) {
+        return res.status(403).json({ message: 'Retargeting pixels are a Pro feature.' });
+      }
+      if (hasMaxClicks) {
+        return res.status(403).json({ message: 'Max click expiration is a Pro feature.' });
+      }
     }
     
     // 🛡️ Plan-based Limit Check (Admin Bypass)
@@ -42,9 +64,44 @@ exports.shortenUrl = async (req, res) => {
 
     const shortCode = customSlug || Math.random().toString(36).substring(2, 8);
     const tagsArray = Array.isArray(tags) ? tags : (tags ? tags.split(',').map(t => t.trim()) : []);
-    const abTestConfig = ab_test || (abEnabled && isSafeHttpUrl(urlB)
-      ? { enabled: true, url_b: urlB.trim(), split: Number(abSplit) || 50 }
-      : null);
+    const abTestEnabled = Boolean(ab_test?.enabled ?? abEnabled);
+    const abTestUrlB = (ab_test?.url_b || urlB || '').trim();
+    const abTestConfig = abTestEnabled && isSafeHttpUrl(abTestUrlB)
+      ? { enabled: true, url_b: abTestUrlB, split: Number(ab_test?.split ?? abSplit) || 50 }
+      : null;
+
+    const safeDeviceRouting = {};
+    if (device_routing?.ios && isSafeHttpUrl(device_routing.ios)) safeDeviceRouting.ios = device_routing.ios.trim();
+    if (device_routing?.android && isSafeHttpUrl(device_routing.android)) safeDeviceRouting.android = device_routing.android.trim();
+    if (device_routing?.mobile && isSafeHttpUrl(device_routing.mobile)) safeDeviceRouting.mobile = device_routing.mobile.trim();
+
+    const safeGeoRedirects = {};
+    if (geo_redirects && typeof geo_redirects === 'object') {
+      for (const [cc, target] of Object.entries(geo_redirects)) {
+        if (/^[A-Z]{2}$/i.test(cc) && isSafeHttpUrl(target)) {
+          safeGeoRedirects[cc.toUpperCase()] = target.trim();
+        }
+      }
+    }
+
+    const safeUtmParams = {};
+    if (utm_params && typeof utm_params === 'object') {
+      for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) {
+        if (typeof utm_params[key] === 'string' && utm_params[key].trim()) {
+          safeUtmParams[key] = utm_params[key].trim().slice(0, 100);
+        }
+      }
+    }
+
+    const safePixels = {};
+    if (pixels && typeof pixels === 'object') {
+      if (typeof pixels.metaPixelId === 'string' && /^\d{6,20}$/.test(pixels.metaPixelId.trim())) {
+        safePixels.metaPixelId = pixels.metaPixelId.trim();
+      }
+      if (typeof pixels.gaMeasurementId === 'string' && /^(G|AW)-[A-Z0-9]{4,16}$/i.test(pixels.gaMeasurementId.trim())) {
+        safePixels.gaMeasurementId = pixels.gaMeasurementId.trim().toUpperCase();
+      }
+    }
 
     const { data, error } = await supabase
       .from('links')
@@ -55,9 +112,12 @@ exports.shortenUrl = async (req, res) => {
         title: title || originalUrl.trim(),
         password,
         expires_at: expiresAt || null,
+        max_clicks: hasMaxClicks ? Math.floor(parsedMaxClicks) : null,
         tags: tagsArray,
-        device_routing: device_routing || {},
-        geo_redirects: geo_redirects || {},
+        device_routing: safeDeviceRouting,
+        geo_redirects: safeGeoRedirects,
+        utm_params: safeUtmParams,
+        pixels: safePixels,
         ...(abTestConfig ? { ab_test: abTestConfig } : {})
       }])
       .select()
@@ -91,9 +151,12 @@ exports.redirectUrl = async (req, res) => {
       return res.redirect('https://kkoneurl.kanniyakumarione.com/404');
     }
 
-    // 1. 🛡️ Expiration Check
+    // 1. 🛡️ Expiration & Max Clicks Check
     if (link.expires_at && new Date(link.expires_at) < new Date()) {
       return res.redirect('https://kkoneurl.kanniyakumarione.com/404?error=expired');
+    }
+    if (link.max_clicks && (link.clicks || 0) >= link.max_clicks) {
+      return res.redirect('https://kkoneurl.kanniyakumarione.com/404?error=limit');
     }
 
     // 2. 🛡️ Password Protection Gate
@@ -102,6 +165,7 @@ exports.redirectUrl = async (req, res) => {
     }
 
     // 3. 📊 Analytics Tracking (Immediate update)
+    let detectedCountryCode = null;
     const trackAnalytics = async () => {
       try {
         const today = new Date().toISOString().split('T')[0];
@@ -153,6 +217,7 @@ exports.redirectUrl = async (req, res) => {
         try {
           const axios = require('axios');
           const geoRes = await axios.get(`https://ipapi.co/${ip}/json/`, { timeout: 1200 }).catch(() => null);
+          if (geoRes?.data?.country_code) detectedCountryCode = String(geoRes.data.country_code).toUpperCase();
           if (geoRes?.data?.country_name) {
             const country = geoRes.data.country_name;
             const latestGeo = { ...(link.geo_stats || {}) };
@@ -200,9 +265,36 @@ exports.redirectUrl = async (req, res) => {
       }
     }
 
-    // Geo-Redirects (Placeholder for now, requires a Geo-IP lookup)
-    // if (link.geo_redirects && link.geo_redirects[countryCode]) { ... }    if (!isSafeHttpUrl(finalUrl)) {
+    // Geo-Redirects
+    if (detectedCountryCode && link.geo_redirects && isSafeHttpUrl(link.geo_redirects[detectedCountryCode])) {
+      finalUrl = link.geo_redirects[detectedCountryCode];
+    }
+
+    if (!isSafeHttpUrl(finalUrl)) {
       return res.redirect('https://kkoneurl.kanniyakumarione.com/404');
+    }
+
+    // Append UTM parameters if configured
+    if (link.utm_params && typeof link.utm_params === 'object' && Object.keys(link.utm_params).length > 0) {
+      try {
+        const parsed = new URL(finalUrl);
+        for (const [k, v] of Object.entries(link.utm_params)) {
+          if (v && !parsed.searchParams.has(k)) parsed.searchParams.set(k, v);
+        }
+        finalUrl = parsed.toString();
+      } catch {
+        // Keep original finalUrl if URL parsing fails
+      }
+    }
+
+    // Fire Retargeting Pixels interstitial if configured
+    const metaId = link.pixels?.metaPixelId;
+    const gaId = link.pixels?.gaMeasurementId;
+    if (metaId || gaId) {
+      const safeJsonUrl = JSON.stringify(finalUrl);
+      const html = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${finalUrl.replace(/"/g, '&quot;')}"><title>Redirecting...</title>${gaId ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${gaId}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(gaId)});</script>` : ''}${metaId ? `<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',${JSON.stringify(metaId)});fbq('track','PageView');</script>` : ''}</head><body style="background:#09090b;color:#f4f4f6;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><p>Redirecting...</p><script>setTimeout(function(){window.location.replace(${safeJsonUrl});},180);</script></body></html>`;
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(200).send(html);
     }
 
     res.redirect(finalUrl);
@@ -271,13 +363,136 @@ exports.getGlobalStats = async (req, res) => {
     const totalLinks = links.length;
     const totalClicks = links.reduce((sum, link) => sum + (link.clicks || 0), 0);
     
-    res.json({
-      totalLinks: totalLinks + 1200,
-      totalClicks: totalClicks + 45000,
-      activeUsers: Math.floor(totalLinks / 3) + 85
-    });
+    const { count: activeUsers } = await supabase.from('users').select('*', { count: 'exact', head: true });
+    res.json({ totalLinks, totalClicks, activeUsers: activeUsers || 0 });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
+  }
+};
+
+
+exports.updateLink = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { originalUrl, title, password, expiresAt, maxClicks, device_routing, geo_redirects, ab_test, utm_params, pixels } = req.body;
+    const isProOrAdmin = req.user.plan === 'pro' || req.user.isAdmin;
+
+    const { data: existing, error: fetchError } = await supabase
+      .from('links')
+      .select('*')
+      .eq('id', id)
+      .eq('user_id', req.user.id)
+      .single();
+
+    if (fetchError || !existing) {
+      return res.status(404).json({ message: 'Link not found' });
+    }
+
+    const updateData = {};
+    if (originalUrl !== undefined) {
+      if (!isSafeHttpUrl(originalUrl)) {
+        return res.status(400).json({ message: 'Please provide a valid http:// or https:// URL.' });
+      }
+      updateData.original_url = originalUrl.trim();
+    }
+    if (title !== undefined) updateData.title = title.trim() || updateData.original_url || existing.original_url;
+    if (password !== undefined) updateData.password = password || null;
+    if (expiresAt !== undefined) updateData.expires_at = expiresAt || null;
+
+    if (maxClicks !== undefined) {
+      const parsed = maxClicks ? Number(maxClicks) : null;
+      if (parsed && parsed > 0 && !isProOrAdmin) {
+        return res.status(403).json({ message: 'Max click expiration is a Pro feature.' });
+      }
+      updateData.max_clicks = parsed && parsed > 0 ? Math.floor(parsed) : null;
+    }
+
+    if (device_routing !== undefined) {
+      const safeDR = {};
+      if (device_routing?.ios && isSafeHttpUrl(device_routing.ios)) safeDR.ios = device_routing.ios.trim();
+      if (device_routing?.android && isSafeHttpUrl(device_routing.android)) safeDR.android = device_routing.android.trim();
+      if (device_routing?.mobile && isSafeHttpUrl(device_routing.mobile)) safeDR.mobile = device_routing.mobile.trim();
+      updateData.device_routing = safeDR;
+    }
+
+    if (geo_redirects !== undefined) {
+      const hasGeo = geo_redirects && Object.keys(geo_redirects).length > 0;
+      if (hasGeo && !isProOrAdmin) return res.status(403).json({ message: 'Geo-targeted redirects are a Pro feature.' });
+      const safeGeo = {};
+      for (const [cc, target] of Object.entries(geo_redirects || {})) {
+        if (/^[A-Z]{2}$/i.test(cc) && isSafeHttpUrl(target)) safeGeo[cc.toUpperCase()] = target.trim();
+      }
+      updateData.geo_redirects = safeGeo;
+    }
+
+    if (ab_test !== undefined) {
+      if (ab_test?.enabled && !isProOrAdmin) return res.status(403).json({ message: 'A/B split testing is a Pro feature.' });
+      updateData.ab_test = ab_test?.enabled && isSafeHttpUrl(ab_test?.url_b)
+        ? { enabled: true, url_b: ab_test.url_b.trim(), split: Number(ab_test.split) || 50 }
+        : { enabled: false, url_b: '', split: 50 };
+    }
+
+    if (utm_params !== undefined) {
+      const hasUtm = Object.values(utm_params || {}).some(v => typeof v === 'string' && v.trim());
+      if (hasUtm && !isProOrAdmin) return res.status(403).json({ message: 'UTM campaign builder is a Pro feature.' });
+      const safeUtm = {};
+      for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) {
+        if (typeof utm_params?.[key] === 'string' && utm_params[key].trim()) safeUtm[key] = utm_params[key].trim().slice(0, 100);
+      }
+      updateData.utm_params = safeUtm;
+    }
+
+    if (pixels !== undefined) {
+      const hasPix = pixels?.metaPixelId?.trim() || pixels?.gaMeasurementId?.trim();
+      if (hasPix && !isProOrAdmin) return res.status(403).json({ message: 'Retargeting pixels are a Pro feature.' });
+      const safePix = {};
+      if (typeof pixels?.metaPixelId === 'string' && /^\d{6,20}$/.test(pixels.metaPixelId.trim())) safePix.metaPixelId = pixels.metaPixelId.trim();
+      if (typeof pixels?.gaMeasurementId === 'string' && /^(G|AW)-[A-Z0-9]{4,16}$/i.test(pixels.gaMeasurementId.trim())) safePix.gaMeasurementId = pixels.gaMeasurementId.trim().toUpperCase();
+      updateData.pixels = safePix;
+    }
+
+    const { data: updated, error } = await supabase
+      .from('links')
+      .update(updateData)
+      .eq('id', id)
+      .eq('user_id', req.user.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    res.json({ ...updated, _id: updated.id });
+  } catch (err) {
+    console.error('Update Link Error:', err);
+    res.status(500).json({ message: 'Failed to update link' });
+  }
+};
+
+exports.previewTitle = async (req, res) => {
+  try {
+    const { url } = req.body;
+    if (!isSafeHttpUrl(url)) {
+      return res.status(400).json({ message: 'Invalid URL' });
+    }
+    const parsed = new URL(url.trim());
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.startsWith('192.168.') || host.startsWith('10.') || host.startsWith('169.254.')) {
+      return res.status(400).json({ message: 'Private hostnames are not allowed' });
+    }
+
+    const axios = require('axios');
+    const response = await axios.get(parsed.href, {
+      timeout: 2500,
+      maxContentLength: 150000,
+      headers: { 'User-Agent': 'KKOneURL-LinkPreview/1.0' },
+      responseType: 'text'
+    });
+
+    const html = typeof response.data === 'string' ? response.data : '';
+    const match = html.match(/<title[^>]*>([^<]{1,200})<\/title>/i);
+    const title = match ? match[1].replace(/\s+/g, ' ').trim() : '';
+    res.json({ title });
+  } catch {
+    res.json({ title: '' });
   }
 };

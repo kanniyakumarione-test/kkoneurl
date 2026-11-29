@@ -1,66 +1,199 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
-  X, Link2, Lock, Clock, Globe, Smartphone, Check, Eye, EyeOff, Sparkles, Split, ArrowRight, Copy
+  X, Link2, Lock, Clock, Globe, Smartphone, Check, Eye, EyeOff,
+  Sparkles, Split, ArrowRight, Copy, Plus, Trash2, Tag, Crosshair, Gauge
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
+import * as api from '../api';
 import BrandMark from './BrandMark';
 
 const TABS = [
   { id: 'general', label: 'General' },
   { id: 'security', label: 'Security' },
   { id: 'routing', label: 'Routing' },
+  { id: 'utm', label: 'UTM & Pixels' },
 ];
 
-const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
+const COUNTRIES = [
+  { code: 'US', name: 'United States' },
+  { code: 'IN', name: 'India' },
+  { code: 'GB', name: 'United Kingdom' },
+  { code: 'CA', name: 'Canada' },
+  { code: 'AU', name: 'Australia' },
+  { code: 'DE', name: 'Germany' },
+  { code: 'FR', name: 'France' },
+  { code: 'AE', name: 'UAE' },
+  { code: 'SG', name: 'Singapore' },
+  { code: 'JP', name: 'Japan' },
+];
+
+const PRESETS_KEY = 'kkoneurl_utm_presets';
+
+const loadPresets = () => {
+  try {
+    const raw = localStorage.getItem(PRESETS_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+};
+
+const CreateLinkModal = ({ onClose, onAdd, onUpdate, editingLink, initialUrl }) => {
   const { profile, isAdmin } = useAuth();
   const toast = useToast();
+  const isEditing = Boolean(editingLink);
   const [step, setStep] = useState(1);
   const [activeTab, setActiveTab] = useState('general');
   const [loading, setLoading] = useState(false);
+  const [fetchingTitle, setFetchingTitle] = useState(false);
   const [createdLink, setCreatedLink] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({
-    originalUrl: initialUrl || '',
-    customSlug: '',
-    title: '',
-    password: '',
-    expiresAt: '',
-    tags: '',
-    iosUrl: '',
-    androidUrl: '',
-    abEnabled: false,
-    urlB: '',
-    abSplit: 50,
-  });
+  const lastFetchedUrlRef = useRef('');
+
+  const [geoCountry, setGeoCountry] = useState('IN');
+  const [geoUrl, setGeoUrl] = useState('');
+  const [utmPresets, setUtmPresets] = useState(loadPresets);
+  const [presetName, setPresetName] = useState('');
+
+  const [form, setForm] = useState(() => ({
+    originalUrl: editingLink?.original_url || editingLink?.originalUrl || initialUrl || '',
+    customSlug: editingLink?.short_code || '',
+    title: editingLink?.title || '',
+    password: editingLink?.password || '',
+    expiresAt: editingLink?.expires_at ? String(editingLink.expires_at).slice(0, 10) : '',
+    maxClicks: editingLink?.max_clicks ? String(editingLink.max_clicks) : '',
+    tags: Array.isArray(editingLink?.tags) ? editingLink.tags.join(', ') : '',
+    iosUrl: editingLink?.device_routing?.ios || '',
+    androidUrl: editingLink?.device_routing?.android || '',
+    abEnabled: Boolean(editingLink?.ab_test?.enabled),
+    urlB: editingLink?.ab_test?.url_b || '',
+    abSplit: editingLink?.ab_test?.split || 50,
+    geoRedirects: editingLink?.geo_redirects || {},
+    utmSource: editingLink?.utm_params?.utm_source || '',
+    utmMedium: editingLink?.utm_params?.utm_medium || '',
+    utmCampaign: editingLink?.utm_params?.utm_campaign || '',
+    metaPixelId: editingLink?.pixels?.metaPixelId || '',
+    gaMeasurementId: editingLink?.pixels?.gaMeasurementId || '',
+  }));
 
   const isPro = profile?.plan === 'pro' || isAdmin;
+
+  // Auto-fetch page <title> when pasting a URL
+  useEffect(() => {
+    if (isEditing) return;
+    const trimmed = form.originalUrl.trim();
+    if (!/^https?:\/\/[^/\s]+\.[^/\s]+/i.test(trimmed)) return;
+    if (form.title.trim() || lastFetchedUrlRef.current === trimmed) return;
+
+    const timer = setTimeout(async () => {
+      try {
+        lastFetchedUrlRef.current = trimmed;
+        setFetchingTitle(true);
+        const { data } = await api.previewLinkTitle(trimmed);
+        if (data?.title) {
+          setForm(prev => (prev.title.trim() ? prev : { ...prev, title: data.title }));
+        }
+      } catch {
+        // Ignore preview failures
+      } finally {
+        setFetchingTitle(false);
+      }
+    }, 550);
+
+    return () => clearTimeout(timer);
+  }, [form.originalUrl, form.title, isEditing]);
+
+  const addGeoRule = () => {
+    if (!isPro) return toast('Geo-targeted redirects require a Pro subscription.', 'info');
+    if (!geoUrl.trim()) return toast('Enter a destination URL for this country', 'error');
+    setForm(prev => ({
+      ...prev,
+      geoRedirects: { ...prev.geoRedirects, [geoCountry]: geoUrl.trim() }
+    }));
+    setGeoUrl('');
+  };
+
+  const removeGeoRule = (cc) => {
+    setForm(prev => {
+      const next = { ...prev.geoRedirects };
+      delete next[cc];
+      return { ...prev, geoRedirects: next };
+    });
+  };
+
+  const saveUtmPreset = () => {
+    if (!isPro) return toast('UTM presets require a Pro subscription.', 'info');
+    if (!presetName.trim()) return toast('Enter a preset name', 'error');
+    const next = [
+      ...utmPresets.filter(p => p.name !== presetName.trim()),
+      {
+        name: presetName.trim(),
+        utmSource: form.utmSource,
+        utmMedium: form.utmMedium,
+        utmCampaign: form.utmCampaign,
+      }
+    ];
+    setUtmPresets(next);
+    localStorage.setItem(PRESETS_KEY, JSON.stringify(next));
+    setPresetName('');
+    toast('UTM preset saved!', 'success');
+  };
+
+  const applyUtmPreset = (preset) => {
+    setForm(prev => ({
+      ...prev,
+      utmSource: preset.utmSource || '',
+      utmMedium: preset.utmMedium || '',
+      utmCampaign: preset.utmCampaign || '',
+    }));
+    toast(`Applied "${preset.name}"`, 'success');
+  };
 
   const handleCreate = async () => {
     if (!form.originalUrl.trim()) return toast('Destination URL is required', 'error');
     setLoading(true);
 
     try {
-      const newLink = await onAdd({
+      const utm_params = {};
+      if (form.utmSource.trim()) utm_params.utm_source = form.utmSource.trim();
+      if (form.utmMedium.trim()) utm_params.utm_medium = form.utmMedium.trim();
+      if (form.utmCampaign.trim()) utm_params.utm_campaign = form.utmCampaign.trim();
+
+      const pixels = {};
+      if (form.metaPixelId.trim()) pixels.metaPixelId = form.metaPixelId.trim();
+      if (form.gaMeasurementId.trim()) pixels.gaMeasurementId = form.gaMeasurementId.trim();
+
+      const payload = {
         originalUrl: form.originalUrl,
         customSlug: form.customSlug.trim(),
         title: form.title,
         password: form.password,
         expiresAt: form.expiresAt,
+        maxClicks: form.maxClicks ? Number(form.maxClicks) : null,
         tags: form.tags,
         device_routing: {
           ios: form.iosUrl,
           android: form.androidUrl
         },
+        geo_redirects: form.geoRedirects,
         ab_test: {
           enabled: form.abEnabled,
           url_b: form.urlB,
           split: Number(form.abSplit) || 50
-        }
-      });
+        },
+        utm_params,
+        pixels
+      };
 
-      setCreatedLink(newLink);
-      setStep(2);
+      if (isEditing && onUpdate) {
+        await onUpdate(editingLink._id || editingLink.id, payload);
+        onClose();
+      } else {
+        const newLink = await onAdd(payload);
+        setCreatedLink(newLink);
+        setStep(2);
+      }
     } catch {
       // Toast handled in App.jsx
     } finally {
@@ -79,10 +212,10 @@ const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
             <BrandMark size={30} className="shrink-0" />
             <div className="min-w-0">
               <h2 className="text-base font-bold text-white leading-tight truncate">
-                {step === 1 ? 'Create Short Link' : 'Link Created'}
+                {step === 1 ? (isEditing ? 'Edit Short Link' : 'Create Short Link') : 'Link Created'}
               </h2>
               <p className="text-xs text-white/45 truncate">
-                {step === 1 ? 'Shorten & configure your URL' : 'Your branded link is live'}
+                {step === 1 ? (isEditing ? `Updating /${editingLink?.short_code}` : 'Shorten & configure your URL') : 'Your branded link is live'}
               </p>
             </div>
           </div>
@@ -97,7 +230,7 @@ const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
         {step === 1 ? (
           <>
             {/* Tab Bar */}
-            <div className="px-5 sm:px-6 pt-2 border-b border-white/[0.06] bg-bg-secondary/40 flex gap-2 shrink-0">
+            <div className="px-4 sm:px-6 pt-2 border-b border-white/[0.06] bg-bg-secondary/40 flex gap-1 sm:gap-2 overflow-x-auto no-scrollbar shrink-0">
               {TABS.map((tab) => (
                 <button
                   key={tab.id}
@@ -150,22 +283,26 @@ const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
                         placeholder={isPro ? 'custom-slug' : 'Auto-generated (Pro for custom)'}
                         value={form.customSlug}
                         onChange={e => {
+                          if (isEditing) return;
                           if (!isPro) {
                             toast('Custom slugs require a Pro subscription.', 'info');
                             return;
                           }
                           setForm({ ...form, customSlug: e.target.value.toLowerCase().replace(/\s+/g, '-') });
                         }}
-                        readOnly={!isPro}
+                        readOnly={!isPro || isEditing}
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-semibold text-white/70">Title <span className="text-white/30 font-normal">(optional)</span></label>
+                    <label className="text-xs font-semibold text-white/70 flex items-center justify-between">
+                      <span>Title <span className="text-white/30 font-normal">(optional)</span></span>
+                      {fetchingTitle && <span className="text-[11px] text-purple-light animate-pulse">Fetching page title...</span>}
+                    </label>
                     <input
                       className="input"
-                      placeholder="e.g. Spring Launch Campaign"
+                      placeholder="Auto-fills from destination URL or type custom title"
                       value={form.title}
                       onChange={e => setForm({ ...form, title: e.target.value })}
                     />
@@ -210,6 +347,33 @@ const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
                     />
                     <p className="text-[11px] text-white/35">Link automatically stops redirecting after this date.</p>
                   </div>
+
+                  <div className="sm:col-span-2 space-y-1.5 pt-2 border-t border-white/[0.06]">
+                    <label className="text-xs font-semibold text-white/70 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5"><Gauge size={13} className="text-purple-light" /> Expire After N Clicks</span>
+                      {!isPro && (
+                        <span className="badge bg-purple/10 border border-purple/25 text-purple-light text-[10px]">
+                          <Sparkles size={10} /> Pro
+                        </span>
+                      )}
+                    </label>
+                    <input
+                      className="input"
+                      type="number"
+                      min={1}
+                      placeholder={isPro ? 'e.g. 500 (leave blank for unlimited)' : 'Pro Feature'}
+                      value={form.maxClicks}
+                      onChange={e => {
+                        if (!isPro) {
+                          toast('Max click expiration requires a Pro subscription.', 'info');
+                          return;
+                        }
+                        setForm({ ...form, maxClicks: e.target.value });
+                      }}
+                      readOnly={!isPro}
+                    />
+                    <p className="text-[11px] text-white/35">Automatically disable promotional links once they hit this click cap.</p>
+                  </div>
                 </div>
               )}
 
@@ -240,17 +404,89 @@ const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
                     </div>
                   </div>
 
+                  {/* Geo-Targeted Redirects (Pro) */}
+                  <div className="p-4 rounded-xl bg-bg-secondary border border-white/[0.07] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                          <Globe size={13} className="text-purple-light" /> Geo-Targeted Redirects
+                        </p>
+                        <p className="text-[11px] text-white/40">Route visitors to country-specific URLs.</p>
+                      </div>
+                      {!isPro && (
+                        <span className="badge bg-purple/10 border border-purple/25 text-purple-light text-[10px]">
+                          <Sparkles size={10} /> Pro
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <select
+                        className="input sm:w-40 !py-2 !text-xs"
+                        value={geoCountry}
+                        onChange={e => setGeoCountry(e.target.value)}
+                        disabled={!isPro}
+                      >
+                        {COUNTRIES.map(c => (
+                          <option key={c.code} value={c.code}>{c.code} — {c.name}</option>
+                        ))}
+                      </select>
+                      <input
+                        className="input flex-1 !py-2 !text-xs"
+                        placeholder="https://country-url.com"
+                        value={geoUrl}
+                        onChange={e => setGeoUrl(e.target.value)}
+                        disabled={!isPro}
+                      />
+                      <button
+                        type="button"
+                        onClick={addGeoRule}
+                        className="btn btn-secondary !py-2 !px-3.5 text-xs shrink-0"
+                      >
+                        <Plus size={14} /> Add
+                      </button>
+                    </div>
+
+                    {Object.entries(form.geoRedirects).length > 0 && (
+                      <div className="space-y-1.5 pt-1">
+                        {Object.entries(form.geoRedirects).map(([cc, target]) => (
+                          <div key={cc} className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/[0.03] border border-white/[0.06] text-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-mono font-bold text-purple-light">{cc}</span>
+                              <span className="text-white/55 truncate">{target}</span>
+                            </div>
+                            <button type="button" onClick={() => removeGeoRule(cc)} className="text-white/30 hover:text-pink">
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* A/B Split Testing (Pro) */}
                   <div className="p-4 rounded-xl bg-bg-secondary border border-white/[0.07] space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="text-xs font-bold text-white flex items-center gap-1.5">
                           <Split size={13} className="text-cyan" /> A/B Split Testing
+                          {!isPro && (
+                            <span className="badge bg-purple/10 border border-purple/25 text-purple-light text-[10px] ml-1">
+                              <Sparkles size={9} /> Pro
+                            </span>
+                          )}
                         </p>
                         <p className="text-[11px] text-white/40">Send a percentage of traffic to an alternate URL.</p>
                       </div>
                       <button
                         type="button"
-                        onClick={() => setForm({ ...form, abEnabled: !form.abEnabled })}
+                        onClick={() => {
+                          if (!isPro) {
+                            toast('A/B split testing requires a Pro subscription.', 'info');
+                            return;
+                          }
+                          setForm({ ...form, abEnabled: !form.abEnabled });
+                        }}
                         className={`w-10 h-5 rounded-full transition-colors p-0.5 ${form.abEnabled ? 'bg-purple' : 'bg-white/10'}`}
                       >
                         <div className={`w-4 h-4 bg-white rounded-full transition-transform ${form.abEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -284,10 +520,115 @@ const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
                   </div>
                 </div>
               )}
+
+              {activeTab === 'utm' && (
+                <div className="space-y-5">
+                  {/* UTM Builder */}
+                  <div className="p-4 rounded-xl bg-bg-secondary border border-white/[0.07] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                        <Tag size={13} className="text-purple-light" /> UTM Campaign Builder
+                      </p>
+                      {!isPro && (
+                        <span className="badge bg-purple/10 border border-purple/25 text-purple-light text-[10px]">
+                          <Sparkles size={10} /> Pro
+                        </span>
+                      )}
+                    </div>
+
+                    {utmPresets.length > 0 && isPro && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {utmPresets.map(p => (
+                          <button
+                            key={p.name}
+                            type="button"
+                            onClick={() => applyUtmPreset(p)}
+                            className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-[11px] text-white/75 hover:text-white hover:border-purple/40 transition-colors"
+                          >
+                            {p.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="grid sm:grid-cols-3 gap-3">
+                      <input
+                        className="input !py-2 !text-xs"
+                        placeholder="utm_source (e.g. twitter)"
+                        value={form.utmSource}
+                        onChange={e => setForm({ ...form, utmSource: e.target.value })}
+                        disabled={!isPro}
+                      />
+                      <input
+                        className="input !py-2 !text-xs"
+                        placeholder="utm_medium (e.g. social)"
+                        value={form.utmMedium}
+                        onChange={e => setForm({ ...form, utmMedium: e.target.value })}
+                        disabled={!isPro}
+                      />
+                      <input
+                        className="input !py-2 !text-xs"
+                        placeholder="utm_campaign (e.g. launch)"
+                        value={form.utmCampaign}
+                        onChange={e => setForm({ ...form, utmCampaign: e.target.value })}
+                        disabled={!isPro}
+                      />
+                    </div>
+
+                    {isPro && (
+                      <div className="flex gap-2 pt-1">
+                        <input
+                          className="input flex-1 !py-1.5 !text-xs"
+                          placeholder="Save as preset name..."
+                          value={presetName}
+                          onChange={e => setPresetName(e.target.value)}
+                        />
+                        <button type="button" onClick={saveUtmPreset} className="btn btn-secondary !py-1.5 !px-3 text-xs">
+                          Save Preset
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Retargeting Pixels */}
+                  <div className="p-4 rounded-xl bg-bg-secondary border border-white/[0.07] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-bold text-white flex items-center gap-1.5">
+                          <Crosshair size={13} className="text-cyan" /> Retargeting Pixels
+                        </p>
+                        <p className="text-[11px] text-white/40">Fire Meta Pixel or Google Tag before redirecting.</p>
+                      </div>
+                      {!isPro && (
+                        <span className="badge bg-purple/10 border border-purple/25 text-purple-light text-[10px]">
+                          <Sparkles size={10} /> Pro
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <input
+                        className="input !py-2 !text-xs font-mono"
+                        placeholder="Meta Pixel ID (digits)"
+                        value={form.metaPixelId}
+                        onChange={e => setForm({ ...form, metaPixelId: e.target.value })}
+                        disabled={!isPro}
+                      />
+                      <input
+                        className="input !py-2 !text-xs font-mono"
+                        placeholder="Google Tag ID (G-XXXXXXXX)"
+                        value={form.gaMeasurementId}
+                        onChange={e => setForm({ ...form, gaMeasurementId: e.target.value })}
+                        disabled={!isPro}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Sticky Footer */}
-            <div className="px-6 py-4 border-t border-white/[0.07] bg-bg-secondary/80 flex items-center justify-between gap-3 shrink-0">
+            <div className="px-5 sm:px-6 py-4 border-t border-white/[0.07] bg-bg-secondary/80 flex items-center justify-between gap-3 shrink-0">
               <button type="button" onClick={onClose} className="btn btn-secondary !py-2.5 !px-4 text-xs">
                 Cancel
               </button>
@@ -297,7 +638,7 @@ const CreateLinkModal = ({ onClose, onAdd, initialUrl }) => {
                 onClick={handleCreate}
                 disabled={loading}
               >
-                {loading ? 'Creating...' : 'Create Short Link'} <ArrowRight size={14} />
+                {loading ? (isEditing ? 'Saving...' : 'Creating...') : (isEditing ? 'Save Changes' : 'Create Short Link')} <ArrowRight size={14} />
               </button>
             </div>
           </>

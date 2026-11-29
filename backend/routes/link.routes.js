@@ -17,6 +17,8 @@ router.post('/api/v1/shorten', apiKeyAuth, controller.shortenUrl);
 router.use(protect);
 router.get('/', controller.getLinks);
 router.post('/shorten', controller.shortenUrl);
+router.post('/preview-title', controller.previewTitle);
+router.patch('/:id', controller.updateLink);
 router.get('/:id/analytics', controller.getLinkAnalytics);
 router.delete('/:id', controller.deleteLink);
 router.patch('/:id/toggle', controller.toggleStatus);

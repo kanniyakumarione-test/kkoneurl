@@ -39,6 +39,9 @@ const PublicBio = () => {
   const { username } = useParams();
   const [bio, setBio] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [subscribing, setSubscribing] = useState(false);
+  const [subMessage, setSubMessage] = useState('');
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -57,6 +60,7 @@ const PublicBio = () => {
           links: data.bio_links || [],
           socialLinks: data.social_links || {},
           embeds: data.embeds || [],
+          newsletter: data.newsletter_settings || { enabled: false },
         });
       } catch (err) {
         console.error('Profile load error:', err);
@@ -158,6 +162,48 @@ const PublicBio = () => {
           </div>
         ) : null)}
 
+
+        {/* Newsletter Signup */}
+        {bio.newsletter?.enabled && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!newsletterEmail.trim()) return;
+              setSubscribing(true);
+              setSubMessage('');
+              try {
+                const { data } = await api.signupNewsletter(cleanHandle, newsletterEmail.trim());
+                setSubMessage(data.message || 'Subscribed!');
+                setNewsletterEmail('');
+              } catch (err) {
+                setSubMessage(err.response?.data?.message || 'Failed to subscribe');
+              } finally {
+                setSubscribing(false);
+              }
+            }}
+            className={`w-full p-6 rounded-3xl border mb-10 space-y-3 ${t.btn}`}
+          >
+            <p className="font-bold text-sm text-center">{bio.newsletter.title || 'Subscribe for updates'}</p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="email"
+                required
+                placeholder="you@example.com"
+                value={newsletterEmail}
+                onChange={e => setNewsletterEmail(e.target.value)}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-black/30 border border-white/15 text-sm text-white placeholder:text-white/40 outline-none focus:border-white/40"
+              />
+              <button
+                type="submit"
+                disabled={subscribing}
+                className="px-5 py-2.5 rounded-xl bg-white text-black font-bold text-xs uppercase tracking-wider hover:opacity-90 transition-opacity shrink-0"
+              >
+                {subscribing ? 'Joining...' : 'Subscribe'}
+              </button>
+            </div>
+            {subMessage && <p className="text-xs text-center text-white/80">{subMessage}</p>}
+          </form>
+        )}
 
         <div className="flex items-center gap-3 opacity-30 font-black text-[10px] uppercase tracking-[0.3em] pb-10" style={isCustom ? { color: accentColor } : {}}>
           <Zap size={14} fill="currentColor" />

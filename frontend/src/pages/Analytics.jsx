@@ -1,20 +1,23 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Globe, TrendingUp, Sparkles, Lock, ChevronDown } from 'lucide-react';
+import { Globe, TrendingUp, Sparkles, Lock, ChevronDown, Download, Smartphone, Monitor } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 
 import {
-  AreaChart, Area,
+  AreaChart, Area, BarChart, Bar, Cell, ResponsiveContainer,
   XAxis, YAxis, CartesianGrid, Tooltip
 } from 'recharts';
 
-const COLORS = ['#6c63ff', '#00d4ff', '#43e97b', '#ff6584', '#ff9a3c'];
+const COLORS = ['#10b981', '#38bdf8', '#22c55e', '#f59e0b', '#f43f5e'];
 
 const Analytics = ({ links }) => {
   const { profile, isAdmin } = useAuth();
+  const toast = useToast();
   const navigate = useNavigate();
   const safeLinks = Array.isArray(links) ? links : [];
+  const isPro = profile?.plan === 'pro' || isAdmin;
 
   const [searchParams] = useSearchParams();
   const [selected, setSelected] = useState('');
@@ -96,11 +99,50 @@ const Analytics = ({ links }) => {
   if (!link) return <div className="p-20 text-center text-white/40 font-bold">No links to analyze.</div>;
 
   const geoStats = link.geo_stats || link.geoStats || {};
+  const deviceStats = link.device_stats || link.deviceStats || { desktop: 0, mobile: 0, tablet: 0 };
+  const browserStats = link.browser_stats || link.browserStats || {};
 
   const geoData = Object.entries(geoStats)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([country, clicks]) => ({ country, clicks }));
+
+  const deviceData = [
+    { name: 'Desktop', value: deviceStats.desktop || 0 },
+    { name: 'Mobile', value: deviceStats.mobile || 0 },
+    { name: 'Tablet', value: deviceStats.tablet || 0 },
+  ];
+
+  const browserData = Object.entries(browserStats)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, value]) => ({ name, value }));
+
+  const handleExportCsv = () => {
+    if (!isPro) {
+      toast('CSV export is a Pro feature.', 'info');
+      navigate('/upgrade');
+      return;
+    }
+    const rows = [
+      ['Section', 'Key', 'Clicks'],
+      ['Summary', 'Total Clicks', link.clicks || 0],
+      ['Summary', 'Unique Clicks', link.unique_clicks || link.uniqueClicks || 0],
+      ...chartData.map(d => ['Daily', d.date, d.clicks]),
+      ...geoData.map(g => ['Country', g.country, g.clicks]),
+      ...deviceData.map(d => ['Device', d.name, d.value]),
+      ...browserData.map(b => ['Browser', b.name, b.value]),
+    ];
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `kkoneurl-${link.short_code}-analytics.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Analytics CSV exported!', 'success');
+  };
 
   return (
     <div className="space-y-8 animate-fade-in max-w-7xl">
@@ -109,7 +151,14 @@ const Analytics = ({ links }) => {
           <h1 className="text-3xl font-black font-display tracking-tight mb-2">Analytics</h1>
           <p className="text-white/40 text-sm">Deep insights for your short links</p>
         </div>
-        <div className="relative min-w-[240px]">
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={handleExportCsv}
+            className="btn btn-secondary !py-2.5 !px-4 text-xs"
+          >
+            <Download size={14} /> Export CSV {!isPro && <Sparkles size={11} className="text-purple-light" />}
+          </button>
+          <div className="relative min-w-[240px]">
           <button 
             onClick={() => setDropdownOpen(!dropdownOpen)}
             className="input !w-full !bg-bg-card border-white/5 flex items-center justify-between group hover:border-purple/50 transition-all"
@@ -130,11 +179,12 @@ const Analytics = ({ links }) => {
                   }}
                 >
                   <span className="font-bold truncate">{l.title || l.short_code}</span>
-                  <span className="text-[10px] opacity-40 truncate">kkoneurl.kanniyakumarione.com/{l.short_code}</span>
+                <span className="text-[10px] opacity-40 truncate">kkoneurl.kanniyakumarione.com/{l.short_code}</span>
                 </button>
               ))}
             </div>
           )}
+        </div>
         </div>
       </div>
 
@@ -235,6 +285,65 @@ const Analytics = ({ links }) => {
               </div>
             )) : (
               <div className="py-10 text-center text-white/20 text-xs font-black uppercase tracking-widest">No geographic data yet</div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Device & Browser Breakdown (Pro) */}
+      <div className="grid lg:grid-cols-2 gap-6">
+        <div className="card relative overflow-hidden">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <Smartphone size={18} className="text-purple-light" />
+              <h3 className="font-bold">Device Breakdown</h3>
+            </div>
+            {!isPro && <span className="badge bg-purple/10 text-purple-light text-[10px]"><Sparkles size={10} /> Pro</span>}
+          </div>
+          <div className={`h-52 ${!isPro ? 'opacity-20 pointer-events-none select-none' : ''}`}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={deviceData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+                <XAxis dataKey="name" tick={{ fill: 'rgba(255,255,255,0.5)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                <YAxis hide />
+                <Tooltip contentStyle={{ background: '#131318', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }} />
+                <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+                  {deviceData.map((entry, idx) => (
+                    <Cell key={entry.name} fill={COLORS[idx % COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="card relative overflow-hidden">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <Monitor size={18} className="text-cyan" />
+              <h3 className="font-bold">Top Browsers</h3>
+            </div>
+            {!isPro && <span className="badge bg-purple/10 text-purple-light text-[10px]"><Sparkles size={10} /> Pro</span>}
+          </div>
+          <div className={`space-y-4 ${!isPro ? 'opacity-20 pointer-events-none select-none' : ''}`}>
+            {browserData.length > 0 ? browserData.map((b, i) => (
+              <div key={b.name}>
+                <div className="flex justify-between text-sm mb-1.5">
+                  <span className="text-white/70 capitalize">{b.name}</span>
+                  <span className="font-bold">{b.value.toLocaleString()}</span>
+                </div>
+                <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: browserData[0] ? `${Math.round((b.value / browserData[0].value) * 100)}%` : '0%',
+                      backgroundColor: COLORS[i % COLORS.length]
+                    }}
+                  />
+                </div>
+              </div>
+            )) : (
+              <div className="py-12 text-center text-white/25 text-xs uppercase tracking-widest font-bold">No browser telemetry yet</div>
             )}
           </div>
         </div>

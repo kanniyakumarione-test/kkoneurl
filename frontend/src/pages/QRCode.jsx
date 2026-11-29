@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Download, Palette, Check, ChevronDown, Copy, Link2, Sparkles } from 'lucide-react';
+import { Download, Palette, Check, ChevronDown, Copy, Link2, Sparkles, Upload, X } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import BrandMark from '../components/BrandMark';
 
 const QR_SIZES = [128, 256, 512, 1024];
@@ -22,6 +23,8 @@ const getQRUrl = (text, size, fg, bg) => {
 const QRCode = ({ links }) => {
   const safeLinks = Array.isArray(links) ? links : [];
   const toast = useToast();
+  const { profile, isAdmin } = useAuth();
+  const isPro = profile?.plan === 'pro' || isAdmin;
   const [selected, setSelected] = useState(safeLinks[0]?._id || safeLinks[0]?.id || '');
   const [size, setSize] = useState(512);
   const [fgColor, setFgColor] = useState(QR_STYLES[1].fg);
@@ -31,6 +34,7 @@ const QRCode = ({ links }) => {
   const [customUrl, setCustomUrl] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [logoDataUrl, setLogoDataUrl] = useState('');
 
   const link = safeLinks.find(l => (l._id || l.id) === selected) || safeLinks[0];
   const domain = 'kkoneurl.kanniyakumarione.com';
@@ -50,19 +54,72 @@ const QRCode = ({ links }) => {
     toast('Encoded URL copied!', 'success');
   };
 
-  const handleDownload = async () => {
+  const handleLogoUpload = (e) => {
+    if (!isPro) {
+      toast('Center logo overlay is a Pro feature.', 'info');
+      return;
+    }
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setLogoDataUrl(String(reader.result || ''));
+    reader.readAsDataURL(file);
+  };
+
+  const handleDownload = async (format = 'png') => {
+    if (format === 'svg' && !isPro) {
+      toast('Vector SVG export is a Pro feature.', 'info');
+      return;
+    }
     try {
       setDownloading(true);
-      const res = await fetch(qrSrc);
+      const targetUrl = format === 'svg' ? qrSrc.replace('format=png', 'format=svg') : qrSrc;
+      const res = await fetch(targetUrl);
       if (!res.ok) throw new Error('Failed to generate QR image');
       const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `kkoneurl-qr-${size}px.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast('QR Code downloaded!', 'success');
+
+      if (format === 'png' && logoDataUrl) {
+        const qrImg = new Image();
+        qrImg.crossOrigin = 'anonymous';
+        const qrObjUrl = URL.createObjectURL(blob);
+        await new Promise((resolve, reject) => {
+          qrImg.onload = resolve;
+          qrImg.onerror = reject;
+          qrImg.src = qrObjUrl;
+        });
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(qrImg, 0, 0, size, size);
+        URL.revokeObjectURL(qrObjUrl);
+
+        const logoImg = new Image();
+        await new Promise((resolve, reject) => {
+          logoImg.onload = resolve;
+          logoImg.onerror = reject;
+          logoImg.src = logoDataUrl;
+        });
+        const logoBox = Math.round(size * 0.22);
+        const offset = Math.round((size - logoBox) / 2);
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(offset - 4, offset - 4, logoBox + 8, logoBox + 8);
+        ctx.drawImage(logoImg, offset, offset, logoBox, logoBox);
+
+        const mergedUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = mergedUrl;
+        a.download = `kkoneurl-qr-${size}px.png`;
+        a.click();
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `kkoneurl-qr-${size}px.${format}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      toast(`QR ${format.toUpperCase()} downloaded!`, 'success');
     } catch {
       toast('Failed to download QR code', 'error');
     } finally {
@@ -224,25 +281,52 @@ const QRCode = ({ links }) => {
             </div>
           </div>
 
-          {/* Export Resolution */}
-          <div className="card !p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="text-sm font-bold text-white">Export Resolution</h3>
-              <p className="text-xs text-white/40">Higher sizes work best for print posters.</p>
+          {/* Export Resolution & Pro Logo */}
+          <div className="card !p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-bold text-white">Export Resolution</h3>
+                <p className="text-xs text-white/40">Higher sizes work best for print posters.</p>
+              </div>
+              <div className="inline-flex p-1 bg-bg-secondary border border-white/[0.08] rounded-xl w-fit">
+                {QR_SIZES.map(s => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setSize(s)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
+                      size === s ? 'bg-white/[0.12] text-white' : 'text-white/45 hover:text-white'
+                    }`}
+                  >
+                    {s}px
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="inline-flex p-1 bg-bg-secondary border border-white/[0.08] rounded-xl w-fit">
-              {QR_SIZES.map(s => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setSize(s)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all ${
-                    size === s ? 'bg-white/[0.12] text-white' : 'text-white/45 hover:text-white'
-                  }`}
-                >
-                  {s}px
-                </button>
-              ))}
+
+            <div className="pt-4 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  Center Brand Logo
+                  {!isPro && <span className="badge bg-purple/10 border border-purple/25 text-purple-light text-[10px]"><Sparkles size={10} /> Pro</span>}
+                </h3>
+                <p className="text-xs text-white/40">Overlay your icon in the center of the QR code.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                {logoDataUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setLogoDataUrl('')}
+                    className="btn btn-secondary !py-2 !px-3 text-xs text-pink"
+                  >
+                    <X size={13} /> Remove
+                  </button>
+                )}
+                <label className={`btn btn-secondary !py-2 !px-3.5 text-xs cursor-pointer ${!isPro ? 'opacity-60' : ''}`}>
+                  <Upload size={13} /> {logoDataUrl ? 'Change Logo' : 'Upload Logo'}
+                  <input type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -253,7 +337,7 @@ const QRCode = ({ links }) => {
             {/* Studio Dot-Grid Canvas */}
             <div className="p-8 sm:p-10 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:18px_18px] bg-bg-secondary flex flex-col items-center justify-center gap-5 border-b border-white/[0.06]">
               <div
-                className="p-5 rounded-2xl border border-white/[0.1] shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition-colors duration-200"
+                className="relative p-5 rounded-2xl border border-white/[0.1] shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition-colors duration-200"
                 style={{ backgroundColor: bgColor }}
               >
                 <img
@@ -261,6 +345,14 @@ const QRCode = ({ links }) => {
                   alt="QR Code Preview"
                   className="w-44 h-44 sm:w-48 sm:h-48 rounded-lg object-contain"
                 />
+                {logoDataUrl && (
+                  <div
+                    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-lg p-1 flex items-center justify-center shadow-lg"
+                    style={{ backgroundColor: bgColor }}
+                  >
+                    <img src={logoDataUrl} alt="Brand Logo" className="w-full h-full object-contain rounded" />
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] uppercase text-white/40">
                 <BrandMark size={18} />
@@ -282,15 +374,26 @@ const QRCode = ({ links }) => {
                 </button>
               </div>
 
-              <button
-                type="button"
-                disabled={downloading}
-                className={`btn btn-primary w-full !py-3 !rounded-xl ${downloading ? 'opacity-60 cursor-wait' : ''}`}
-                onClick={handleDownload}
-              >
-                <Download size={16} />
-                {downloading ? 'Generating PNG...' : `Download ${size}px PNG`}
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={downloading}
+                  className={`btn btn-primary w-full !py-3 !rounded-xl ${downloading ? 'opacity-60 cursor-wait' : ''}`}
+                  onClick={() => handleDownload('png')}
+                >
+                  <Download size={16} />
+                  {downloading ? 'Generating...' : `Download ${size}px PNG`}
+                </button>
+                <button
+                  type="button"
+                  disabled={downloading}
+                  className="btn btn-secondary w-full !py-3 !rounded-xl"
+                  onClick={() => handleDownload('svg')}
+                >
+                  <Download size={15} />
+                  Vector SVG {!isPro && <Sparkles size={11} className="text-purple-light" />}
+                </button>
+              </div>
             </div>
           </div>
         </div>

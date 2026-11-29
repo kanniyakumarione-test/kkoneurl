@@ -60,6 +60,8 @@ app.use('/api/notifications', require('./routes/notification.routes'));
 app.use('/api/admin', require('./routes/admin.routes'));
 app.use('/api/payments', require('./routes/payment.routes'));
 app.use('/api/referrals', require('./routes/referral.routes'));
+app.use('/api/domains', require('./routes/domain.routes'));
+app.use('/api/teams', require('./routes/team.routes'));
 
 
 // Public Stats for Landing Page
@@ -90,7 +92,30 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 // 5. 🚀 Root Level Redirection
 const { redirectUrl } = require('./controllers/link.controller');
 
-app.get('/', (req, res) => {
+app.get('/', async (req, res) => {
+  try {
+    const host = (req.hostname || '').toLowerCase();
+    if (host && !host.includes('localhost') && !host.includes('kkoneurl.kanniyakumarione.com') && !host.endsWith('.vercel.app')) {
+      const { data: customDomain } = await supabase
+        .from('custom_domains')
+        .select('user_id')
+        .eq('domain', host)
+        .eq('status', 'verified')
+        .maybeSingle();
+      if (customDomain?.user_id) {
+        const { data: owner } = await supabase
+          .from('users')
+          .select('username')
+          .eq('id', customDomain.user_id)
+          .maybeSingle();
+        if (owner?.username) {
+          return res.redirect(`https://kkoneurl.kanniyakumarione.com/@${owner.username}`);
+        }
+      }
+    }
+  } catch {
+    // Fallback to main site
+  }
   res.redirect('https://kkoneurl.kanniyakumarione.com');
 });
 

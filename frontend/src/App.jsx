@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { INITIAL_BIO_PAGE } from './store/linksStore';
@@ -7,29 +7,30 @@ import Topbar from './components/Topbar';
 import Landing from './pages/Landing';
 import Dashboard from './pages/Dashboard';
 import Links from './pages/Links';
-import Analytics from './pages/Analytics';
-import QRCode from './pages/QRCode';
-import BioPage from './pages/BioPage';
-import Settings from './pages/Settings';
-import AdminPanel from './pages/AdminPanel';
-import AdminUserDetail from './pages/AdminUserDetail';
-import ApiDocs from './pages/ApiDocs';
-import PublicBio from './pages/PublicBio';
 import Auth from './pages/Auth';
 import PasswordGate from './pages/PasswordGate';
+import PublicBio from './pages/PublicBio';
 import RedirectHandler from './pages/RedirectHandler';
-import Privacy from './pages/Privacy';
-import Terms from './pages/Terms';
+import NotFound from './pages/NotFound';
 import CreateLinkModal from './components/CreateLinkModal';
 import BatchShortenerModal from './components/BatchShortenerModal';
 import ProLimitModal from './components/ProLimitModal';
-import Upgrade from './pages/Upgrade';
-
 
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import * as api from './api';
 import { useToast } from './context/ToastContext';
 import { AuthLoader } from './components/PageLoaders';
+
+const Analytics = lazy(() => import('./pages/Analytics'));
+const QRCode = lazy(() => import('./pages/QRCode'));
+const BioPage = lazy(() => import('./pages/BioPage'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Upgrade = lazy(() => import('./pages/Upgrade'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
+const AdminUserDetail = lazy(() => import('./pages/AdminUserDetail'));
+const ApiDocs = lazy(() => import('./pages/ApiDocs'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -67,21 +68,26 @@ const AppLayout = ({ children, onShorten, links }) => {
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, profile, isAdmin } = useAuth();
   const toast = useToast();
   const [links, setLinks] = useState([]);
   const [bioPage, setBioPage] = useState(INITIAL_BIO_PAGE);
   const [showCreate, setShowCreate] = useState(false);
+  const [editingLink, setEditingLink] = useState(null);
   const [showBatch, setShowBatch] = useState(false);
   const [initialUrl, setInitialUrl] = useState('');
   const [showLimitModal, setShowLimitModal] = useState(false);
 
-
-  // Keyboard Shortcuts
   useKeyboardShortcuts({
     'cmd+k': () => navigate('/links'),
-    'n': () => setShowCreate(true),
-    'b': () => setShowBatch(true)
+    'n': () => { setEditingLink(null); setShowCreate(true); },
+    'b': () => {
+      if (profile?.plan === 'pro' || isAdmin) {
+        setShowBatch(true);
+      } else {
+        setShowLimitModal(true);
+      }
+    }
   });
 
   useEffect(() => {
@@ -95,6 +101,7 @@ function App() {
       const pending = location.state.pendingUrl;
       window.history.replaceState({}, document.title);
       queueMicrotask(() => {
+        setEditingLink(null);
         setInitialUrl(pending);
         setShowCreate(true);
       });
@@ -107,7 +114,7 @@ function App() {
         setLinks([]);
         return;
       }
-      
+
       try {
         const { data } = await api.fetchLinks();
         setLinks(Array.isArray(data) ? data : []);
@@ -137,6 +144,17 @@ function App() {
     }
   };
 
+  const editLink = async (id, updatedData) => {
+    try {
+      const { data } = await api.updateLink(id, updatedData);
+      setLinks(prev => (Array.isArray(prev) ? prev : []).map(l => (l._id || l.id) === id ? data : l));
+      toast('Link updated!', 'success');
+      return data;
+    } catch (err) {
+      toast(err.response?.data?.message || 'Failed to update link', 'error');
+      throw err;
+    }
+  };
 
   const deleteLink = async (id) => {
     try {
@@ -157,8 +175,20 @@ function App() {
     }
   };
 
+  const openCreateModal = () => {
+    setEditingLink(null);
+    setInitialUrl('');
+    setShowCreate(true);
+  };
+
+  const openEditModal = (link) => {
+    setEditingLink(link);
+    setInitialUrl('');
+    setShowCreate(true);
+  };
+
   return (
-    <>
+    <Suspense fallback={<AuthLoader label="Loading page" />}>
       <Routes>
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Auth />} />
@@ -166,10 +196,11 @@ function App() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/api-docs" element={<ApiDocs />} />
-        
+        <Route path="/404" element={<NotFound />} />
+
         <Route path="/dashboard" element={
           <PrivateRoute>
-            <AppLayout onShorten={() => { setInitialUrl(''); setShowCreate(true); }} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links}>
               <Dashboard links={links} />
             </AppLayout>
           </PrivateRoute>
@@ -177,12 +208,13 @@ function App() {
 
         <Route path="/links" element={
           <PrivateRoute>
-            <AppLayout onShorten={() => { setInitialUrl(''); setShowCreate(true); }} links={links}>
-              <Links 
-                links={links} 
-                onDelete={deleteLink} 
-                onToggle={toggleLink} 
-                onAdd={() => { setInitialUrl(''); setShowCreate(true); }} 
+            <AppLayout onShorten={openCreateModal} links={links}>
+              <Links
+                links={links}
+                onDelete={deleteLink}
+                onToggle={toggleLink}
+                onAdd={openCreateModal}
+                onEdit={openEditModal}
               />
             </AppLayout>
           </PrivateRoute>
@@ -190,7 +222,7 @@ function App() {
 
         <Route path="/analytics" element={
           <PrivateRoute>
-            <AppLayout onShorten={() => { setInitialUrl(''); setShowCreate(true); }} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links}>
               <Analytics links={links} />
             </AppLayout>
           </PrivateRoute>
@@ -198,7 +230,7 @@ function App() {
 
         <Route path="/qr" element={
           <PrivateRoute>
-            <AppLayout onShorten={() => { setInitialUrl(''); setShowCreate(true); }} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links}>
               <QRCode links={links} />
             </AppLayout>
           </PrivateRoute>
@@ -206,7 +238,7 @@ function App() {
 
         <Route path="/bio" element={
           <PrivateRoute>
-            <AppLayout onShorten={() => { setInitialUrl(''); setShowCreate(true); }} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links}>
               <BioPage bioPage={bioPage} setBioPage={setBioPage} />
             </AppLayout>
           </PrivateRoute>
@@ -214,7 +246,7 @@ function App() {
 
         <Route path="/settings" element={
           <PrivateRoute>
-            <AppLayout onShorten={() => { setInitialUrl(''); setShowCreate(true); }} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links}>
               <Settings />
             </AppLayout>
           </PrivateRoute>
@@ -222,16 +254,15 @@ function App() {
 
         <Route path="/upgrade" element={
           <PrivateRoute>
-            <AppLayout onShorten={() => { setInitialUrl(''); setShowCreate(true); }} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links}>
               <Upgrade />
             </AppLayout>
           </PrivateRoute>
         } />
 
-
         <Route path="/admin" element={
           <AdminRoute>
-            <AppLayout onShorten={() => { setInitialUrl(''); setShowCreate(true); }} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links}>
               <AdminPanel links={links} />
             </AppLayout>
           </AdminRoute>
@@ -239,7 +270,7 @@ function App() {
 
         <Route path="/admin/user/:id" element={
           <AdminRoute>
-            <AppLayout onShorten={() => { setInitialUrl(''); setShowCreate(true); }} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links}>
               <AdminUserDetail />
             </AppLayout>
           </AdminRoute>
@@ -254,8 +285,10 @@ function App() {
 
       {showCreate && (
         <CreateLinkModal
-          onClose={() => setShowCreate(false)}
+          onClose={() => { setShowCreate(false); setEditingLink(null); }}
           onAdd={addLink}
+          onUpdate={editLink}
+          editingLink={editingLink}
           initialUrl={initialUrl}
         />
       )}
@@ -272,8 +305,7 @@ function App() {
           onClose={() => setShowLimitModal(false)}
         />
       )}
-    </>
-
+    </Suspense>
   );
 }
 

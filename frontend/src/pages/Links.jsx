@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import {
   Search, Plus, Copy, ExternalLink, Trash2,
-  Lock, Clock, Tag, Link2, Power
+  Lock, Clock, Tag, Link2, Power, Pencil
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
 import MoveToBundleModal from '../components/MoveToBundleModal';
 import { useAuth } from '../context/AuthContext';
 
-const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove }) => {
+const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove, onEdit }) => {
   const active = link.is_active ?? link.isActive ?? true;
   const navigate = useNavigate();
 
@@ -69,6 +69,9 @@ const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove }) => {
             <button onClick={() => navigate(`/analytics?id=${link._id || link.id}`)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-purple-light transition-colors" title="Analytics">
               <ExternalLink size={15} />
             </button>
+            <button onClick={() => onEdit(link)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-white transition-colors" title="Edit Link">
+              <Pencil size={15} />
+            </button>
             <button onClick={() => onToggle(link._id || link.id)} className={`p-2 rounded-lg hover:bg-white/[0.06] transition-colors ${active ? 'text-white/40 hover:text-orange' : 'text-purple-light'}`} title={active ? 'Pause Link' : 'Activate Link'}>
               <Power size={15} />
             </button>
@@ -82,7 +85,7 @@ const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove }) => {
   );
 };
 
-const Links = ({ links, onDelete, onToggle, onAdd }) => {
+const Links = ({ links, onDelete, onToggle, onAdd, onEdit }) => {
   const safeLinks = Array.isArray(links) ? links : [];
   const toast = useToast();
   const [searchParams] = useSearchParams();
@@ -166,6 +169,7 @@ const Links = ({ links, onDelete, onToggle, onAdd }) => {
               onToggle={onToggle}
               onCopy={handleCopy}
               onMove={setSelectedLink}
+              onEdit={onEdit}
             />
           ))
         )}

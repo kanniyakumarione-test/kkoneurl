@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { Save, User, Bell, Shield, Trash2, LogOut, AlertTriangle, Eye, EyeOff, Zap, Copy, BarChart3, CreditCard, ArrowUpRight, Gift } from 'lucide-react';
+import { Save, User, Bell, Shield, Trash2, LogOut, AlertTriangle, Eye, EyeOff, Zap, Copy, BarChart3, CreditCard, ArrowUpRight, Gift, Globe, Users, CheckCircle2, Plus } from 'lucide-react';
 
 
 import { useToast } from '../context/ToastContext';
@@ -60,6 +60,19 @@ const Settings = () => {
   const [promoCode, setPromoCode] = useState('');
   const [redeeming, setRedeeming] = useState(false);
 
+  // Custom Domains (Pro)
+  const [domains, setDomains] = useState([]);
+  const [cnameTarget, setCnameTarget] = useState('cname.kkoneurl.kanniyakumarione.com');
+  const [newDomain, setNewDomain] = useState('');
+  const [domainBusy, setDomainBusy] = useState(false);
+
+  // Team Workspaces (Pro)
+  const [teams, setTeams] = useState([]);
+  const [newTeamName, setNewTeamName] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteRole, setInviteRole] = useState('editor');
+  const [teamBusy, setTeamBusy] = useState(false);
+
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -84,6 +97,15 @@ const Settings = () => {
         if (now - lastChanged < thirtyDaysInMs) {
           const days = Math.ceil((thirtyDaysInMs - (now - lastChanged)) / (24 * 60 * 60 * 1000));
           setPasswordLock(days);
+        }
+
+        const [domRes, teamRes] = await Promise.allSettled([api.fetchDomains(), api.fetchTeams()]);
+        if (domRes.status === 'fulfilled') {
+          setDomains(domRes.value.data?.domains || []);
+          if (domRes.value.data?.cnameTarget) setCnameTarget(domRes.value.data.cnameTarget);
+        }
+        if (teamRes.status === 'fulfilled') {
+          setTeams(teamRes.value.data?.owned || []);
         }
       } catch {
         toast('Failed to load settings', 'error');
@@ -152,6 +174,78 @@ const Settings = () => {
       toast(err.response?.data?.message || 'Invalid promo code', 'error');
     } finally {
       setRedeeming(false);
+    }
+  };
+
+  const handleAddDomain = async () => {
+    if (!newDomain.trim()) return toast('Enter a domain name', 'error');
+    setDomainBusy(true);
+    try {
+      const { data } = await api.addDomain(newDomain.trim());
+      setDomains(prev => [data, ...prev]);
+      setNewDomain('');
+      toast('Domain added! Point your CNAME and click Verify.', 'success');
+    } catch (err) {
+      toast(err.response?.data?.message || 'Failed to add domain', 'error');
+    } finally {
+      setDomainBusy(false);
+    }
+  };
+
+  const handleVerifyDomain = async (id) => {
+    try {
+      const { data } = await api.verifyDomain(id);
+      setDomains(prev => prev.map(d => (d.id === id ? data : d)));
+      toast('Domain verified and active!', 'success');
+    } catch (err) {
+      toast(err.response?.data?.message || 'DNS verification failed', 'error');
+    }
+  };
+
+  const handleDeleteDomain = async (id) => {
+    try {
+      await api.deleteDomain(id);
+      setDomains(prev => prev.filter(d => d.id !== id));
+      toast('Domain removed', 'info');
+    } catch {
+      toast('Failed to remove domain', 'error');
+    }
+  };
+
+  const handleCreateTeam = async () => {
+    if (!newTeamName.trim()) return toast('Enter a workspace name', 'error');
+    setTeamBusy(true);
+    try {
+      const { data } = await api.createTeam(newTeamName.trim());
+      setTeams(prev => [data, ...prev]);
+      setNewTeamName('');
+      toast('Team workspace created!', 'success');
+    } catch (err) {
+      toast(err.response?.data?.message || 'Failed to create workspace', 'error');
+    } finally {
+      setTeamBusy(false);
+    }
+  };
+
+  const handleInviteMember = async (teamId) => {
+    if (!inviteEmail.trim()) return toast('Enter member email', 'error');
+    try {
+      const { data } = await api.inviteTeamMember(teamId, inviteEmail.trim(), inviteRole);
+      setTeams(prev => prev.map(t => (t.id === teamId ? { ...t, team_members: [...(t.team_members || []), data] } : t)));
+      setInviteEmail('');
+      toast('Team member invited!', 'success');
+    } catch (err) {
+      toast(err.response?.data?.message || 'Failed to invite member', 'error');
+    }
+  };
+
+  const handleRemoveMember = async (teamId, memberId) => {
+    try {
+      await api.removeTeamMember(teamId, memberId);
+      setTeams(prev => prev.map(t => (t.id === teamId ? { ...t, team_members: (t.team_members || []).filter(m => m.id !== memberId) } : t)));
+      toast('Member removed', 'info');
+    } catch {
+      toast('Failed to remove member', 'error');
     }
   };
 
@@ -316,14 +410,14 @@ const Settings = () => {
     
                 <div className="relative group">
                   <pre className="bg-bg-primary p-5 rounded-2xl text-[11px] font-mono text-white/80 overflow-x-auto border border-white/5 shadow-inner leading-relaxed">
-                    {`curl -X POST https://kkoneurl.kanniyakumarione.com/api/v1/shorten \\
+                    {`curl -X POST https://kkoneurl.kanniyakumarione.com/api/links/api/v1/shorten \\
       -H "x-api-key: ${form.apiKey}" \\
       -H "Content-Type: application/json" \\
-      -d '{"url": "https://example.com"}'`}
+      -d '{"originalUrl": "https://example.com"}'`}
                   </pre>
                   <button 
                     onClick={() => {
-                      navigator.clipboard.writeText(`curl -X POST https://kkoneurl.kanniyakumarione.com/api/v1/shorten -H "x-api-key: ${form.apiKey}" -H "Content-Type: application/json" -d '{"url": "https://example.com"}'`);
+                      navigator.clipboard.writeText(`curl -X POST https://kkoneurl.kanniyakumarione.com/api/links/api/v1/shorten -H "x-api-key: ${form.apiKey}" -H "Content-Type: application/json" -d '{"originalUrl": "https://example.com"}'`);
                       toast('Usage snippet copied! 🚀', 'success');
                     }}
                     className="absolute top-4 right-4 p-2 bg-white/5 rounded-xl opacity-0 group-hover:opacity-100 transition-all hover:bg-white/10 text-white/40 hover:text-white"
@@ -352,6 +446,148 @@ const Settings = () => {
         )}
       </SettingsSection>
 
+
+      {/* Custom Domains (Pro) */}
+      <SettingsSection title="Custom Domains" icon={<Globe size={14} />}>
+        {form.plan === 'pro' || isAdmin ? (
+          <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                className="input flex-1"
+                placeholder="go.yourbrand.com"
+                value={newDomain}
+                onChange={e => setNewDomain(e.target.value)}
+              />
+              <button
+                onClick={handleAddDomain}
+                disabled={domainBusy}
+                className="btn btn-primary !py-2.5 !px-5 text-xs shrink-0"
+              >
+                <Plus size={14} /> {domainBusy ? 'Adding...' : 'Connect Domain'}
+              </button>
+            </div>
+            <p className="text-[11px] text-white/40">
+              Point a CNAME record to <code className="font-mono text-purple-light">{cnameTarget}</code> before verifying.
+            </p>
+            {domains.length > 0 && (
+              <div className="space-y-2 pt-2">
+                {domains.map(d => (
+                  <div key={d.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-bg-secondary border border-white/[0.07]">
+                    <div>
+                      <p className="text-sm font-mono font-bold text-white flex items-center gap-2">
+                        {d.domain}
+                        <span className={`badge text-[10px] ${d.status === 'verified' ? 'bg-purple/15 text-purple-light' : 'bg-orange/15 text-orange'}`}>
+                          {d.status === 'verified' ? <><CheckCircle2 size={10} /> Verified</> : 'Pending DNS'}
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-white/35 mt-0.5">TXT fallback: _kkoneurl.{d.domain} = {d.verification_token}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {d.status !== 'verified' && (
+                        <button onClick={() => handleVerifyDomain(d.id)} className="btn btn-secondary !py-1.5 !px-3 text-xs">
+                          Verify DNS
+                        </button>
+                      )}
+                      <button onClick={() => handleDeleteDomain(d.id)} className="p-2 rounded-lg text-white/30 hover:text-pink hover:bg-pink/10">
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-2">
+            <div>
+              <p className="font-bold text-sm mb-1">Branded Custom Domains</p>
+              <p className="text-xs text-white/40">Serve short links and bio pages on go.yourbrand.com with Pro.</p>
+            </div>
+            <button onClick={() => navigate('/upgrade')} className="btn btn-primary !py-2 !px-4 text-xs w-fit">
+              Upgrade to Pro
+            </button>
+          </div>
+        )}
+      </SettingsSection>
+
+      {/* Team Workspaces (Pro) */}
+      <SettingsSection title="Team Workspaces" icon={<Users size={14} />}>
+        {form.plan === 'pro' || isAdmin ? (
+          <div className="space-y-5">
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                className="input flex-1"
+                placeholder="New workspace name (e.g. Growth Team)"
+                value={newTeamName}
+                onChange={e => setNewTeamName(e.target.value)}
+              />
+              <button
+                onClick={handleCreateTeam}
+                disabled={teamBusy}
+                className="btn btn-primary !py-2.5 !px-5 text-xs shrink-0"
+              >
+                <Plus size={14} /> {teamBusy ? 'Creating...' : 'Create Workspace'}
+              </button>
+            </div>
+
+            {teams.map(team => (
+              <div key={team.id} className="p-4 rounded-xl bg-bg-secondary border border-white/[0.07] space-y-4">
+                <div className="flex items-center justify-between">
+                  <p className="font-bold text-sm text-white">{team.name}</p>
+                  <span className="text-[11px] text-white/40">{(team.team_members || []).length} members</span>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    className="input flex-1 !py-2 !text-xs"
+                    placeholder="teammate@company.com"
+                    value={inviteEmail}
+                    onChange={e => setInviteEmail(e.target.value)}
+                  />
+                  <select
+                    className="input sm:w-28 !py-2 !text-xs"
+                    value={inviteRole}
+                    onChange={e => setInviteRole(e.target.value)}
+                  >
+                    <option value="editor">Editor</option>
+                    <option value="admin">Admin</option>
+                    <option value="viewer">Viewer</option>
+                  </select>
+                  <button onClick={() => handleInviteMember(team.id)} className="btn btn-secondary !py-2 !px-4 text-xs shrink-0">
+                    Invite
+                  </button>
+                </div>
+
+                {(team.team_members || []).length > 0 && (
+                  <div className="space-y-1.5">
+                    {team.team_members.map(m => (
+                      <div key={m.id} className="flex items-center justify-between px-3 py-2 rounded-lg bg-white/[0.03] text-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-white truncate">{m.email}</span>
+                          <span className="badge bg-white/[0.06] text-white/55 text-[10px] capitalize">{m.role}</span>
+                        </div>
+                        <button onClick={() => handleRemoveMember(team.id, m.id)} className="text-white/30 hover:text-pink">
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-2">
+            <div>
+              <p className="font-bold text-sm mb-1">Shared Team Workspaces</p>
+              <p className="text-xs text-white/40">Invite teammates and manage shared link bundles under a Pro plan.</p>
+            </div>
+            <button onClick={() => navigate('/upgrade')} className="btn btn-primary !py-2 !px-4 text-xs w-fit">
+              Upgrade to Pro
+            </button>
+          </div>
+        )}
+      </SettingsSection>
 
       <SettingsSection title="Security" icon={<Shield size={14} />}>
         {!showPasswordFields ? (

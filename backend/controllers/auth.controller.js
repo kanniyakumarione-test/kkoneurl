@@ -91,8 +91,19 @@ exports.getProfile = async (req, res) => {
 
 exports.updateProfile = async (req, res) => {
   try {
-    const { displayName, bio, avatar, theme, bio_links, username, settings, custom_bg, custom_accent, social_links, embeds } = req.body;
+    const { displayName, bio, avatar, theme, bio_links, username, settings, custom_bg, custom_accent, social_links, embeds, newsletter_settings } = req.body;
     
+    const PRO_THEMES = ['glass-purple', 'glass-cyan', 'neo-dark', 'custom'];
+    const isProOrAdmin = req.user.plan === 'pro' || req.user.isAdmin === true;
+    if (!isProOrAdmin) {
+      if (theme && PRO_THEMES.includes(theme)) {
+        return res.status(403).json({ message: 'This bio theme requires a Pro subscription.' });
+      }
+      if (Array.isArray(embeds) && embeds.length > 0) {
+        return res.status(403).json({ message: 'Rich media embeds require a Pro subscription.' });
+      }
+    }
+
     // 🛡️ Username Change Policy (60 Days)
     const { data: current, error: fetchError } = await supabase
       .from('users')
@@ -111,6 +122,7 @@ exports.updateProfile = async (req, res) => {
       bio_links,
       social_links,
       embeds,
+      newsletter_settings,
       settings, // ⚙️ Store preferences
       email: req.user.email
     };

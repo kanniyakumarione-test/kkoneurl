@@ -27,6 +27,10 @@ const apiKeyAuth = async (req, res, next) => {
     plan = 'free';
   }
 
+  if (plan !== 'pro' && user.is_admin !== true) {
+    return res.status(403).json({ message: 'API access requires an active Pro subscription.' });
+  }
+
   req.user = {
     id: user.id,
     email: user.email,

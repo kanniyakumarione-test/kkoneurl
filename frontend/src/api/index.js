@@ -58,6 +58,8 @@ API.interceptors.request.use((config) => {
 
 export const fetchLinks = () => API.get('/links');
 export const createLink = (linkData) => API.post('/links/shorten', linkData);
+export const updateLink = (id, linkData) => API.patch(`/links/${id}`, linkData);
+export const previewLinkTitle = (url) => API.post('/links/preview-title', { url });
 export const deleteLink = (id) => API.delete(`/links/${id}`);
 export const toggleLinkStatus = (id) => API.patch(`/links/${id}/toggle`);
 export const fetchLinkAnalytics = (id) => API.get(`/links/${id}/analytics`);
@@ -103,5 +105,17 @@ export const redeemPromoCode = (code) => API.post('/referrals/redeem', { code })
 export const createRazorpayOrder = (amount, userId) => API.post('/payments/razorpay-order', { amount, userId });
 export const verifyRazorpayPayment = (paymentData) => API.post('/payments/razorpay-verify', paymentData);
 export const verifyPayPalSubscription = (subscriptionId) => API.post('/payments/paypal-verify', { subscriptionId });
+
+// Custom Domains (Pro)
+export const fetchDomains = () => API.get('/domains');
+export const addDomain = (domain) => API.post('/domains', { domain });
+export const verifyDomain = (id) => API.post(`/domains/${id}/verify`);
+export const deleteDomain = (id) => API.delete(`/domains/${id}`);
+
+// Team Workspaces (Pro)
+export const fetchTeams = () => API.get('/teams');
+export const createTeam = (name) => API.post('/teams', { name });
+export const inviteTeamMember = (teamId, email, role) => API.post(`/teams/${teamId}/invite`, { email, role });
+export const removeTeamMember = (teamId, memberId) => API.delete(`/teams/${teamId}/members/${memberId}`);
 
 export default API;

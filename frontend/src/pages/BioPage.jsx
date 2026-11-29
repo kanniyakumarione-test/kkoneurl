@@ -105,6 +105,7 @@ const BioPage = ({ bioPage, setBioPage }) => {
           links: data.bio_links || [],
           socialLinks: data.social_links || {},
           embeds: data.embeds || [],
+          newsletter: data.newsletter_settings || { enabled: false, title: 'Subscribe for updates' },
         };
         setBioPage(profileData);
         setOriginalUsername(profileData.username);
@@ -143,6 +144,7 @@ const BioPage = ({ bioPage, setBioPage }) => {
         bio_links: bioPage.links,
         social_links: bioPage.socialLinks,
         embeds: bioPage.embeds,
+        newsletter_settings: bioPage.newsletter,
       });
       
       toast('Bio page saved successfully! ✨', 'success');
@@ -310,6 +312,36 @@ const BioPage = ({ bioPage, setBioPage }) => {
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Bio Description</label>
                     <textarea className="input min-h-[120px] custom-scrollbar" placeholder="Tell the world about yourself..." value={bioPage.bio} onChange={e => setBioPage({...bioPage, bio: e.target.value})} />
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-bg-secondary border border-white/[0.07] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-bold text-white">Newsletter Signup Box</p>
+                        <p className="text-[11px] text-white/40">Collect visitor emails directly on your public bio page.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setBioPage(prev => ({
+                          ...prev,
+                          newsletter: { ...(prev.newsletter || {}), enabled: !prev.newsletter?.enabled }
+                        }))}
+                        className={`w-10 h-5 rounded-full transition-colors p-0.5 ${bioPage.newsletter?.enabled ? 'bg-purple' : 'bg-white/10'}`}
+                      >
+                        <div className={`w-4 h-4 bg-white rounded-full transition-transform ${bioPage.newsletter?.enabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                      </button>
+                    </div>
+                    {bioPage.newsletter?.enabled && (
+                      <input
+                        className="input !py-2 !text-xs"
+                        placeholder="Heading (e.g. Subscribe for updates)"
+                        value={bioPage.newsletter?.title || ''}
+                        onChange={e => setBioPage(prev => ({
+                          ...prev,
+                          newsletter: { ...(prev.newsletter || {}), title: e.target.value }
+                        }))}
+                      />
+                    )}
                   </div>
                 </div>
               )}

@@ -1,14 +1,25 @@
 import { useState } from 'react';
-import { X, Layers, Link2, Zap, AlertCircle } from 'lucide-react';
+import { X, Layers, Link2, Zap, AlertCircle, Sparkles } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 
 const BatchShortenerModal = ({ onClose, onAddBatch }) => {
   const toast = useToast();
+  const navigate = useNavigate();
+  const { profile, isAdmin } = useAuth();
+  const isPro = profile?.plan === 'pro' || isAdmin;
   const [urls, setUrls] = useState('');
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState(null);
 
   const handleBatchShorten = async () => {
+    if (!isPro) {
+      toast('Batch shortening is a Pro feature.', 'info');
+      onClose();
+      navigate('/upgrade');
+      return;
+    }
     const urlList = urls.split('\n').map(u => u.trim()).filter(u => u);
     if (urlList.length === 0) return toast('Please enter at least one URL', 'error');
     if (urlList.length > 10) return toast('Maximum 10 URLs allowed in batch', 'error');
@@ -45,7 +56,10 @@ const BatchShortenerModal = ({ onClose, onAddBatch }) => {
                 <Layers size={20} className="text-white" />
               </div>
               <div>
-                <h2 className="text-2xl font-black font-display">Batch Shortener</h2>
+                <h2 className="text-2xl font-black font-display flex items-center gap-2">
+                  Batch Shortener
+                  {!isPro && <span className="badge bg-purple/10 border border-purple/25 text-purple-light text-[10px]"><Sparkles size={10} /> Pro</span>}
+                </h2>
                 <p className="text-sm text-white/40">Shorten up to 10 URLs at once</p>
               </div>
             </div>
