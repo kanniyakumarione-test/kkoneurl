@@ -46,12 +46,12 @@ const AdminRoute = ({ children }) => {
   return isAdmin ? children : <Navigate to="/dashboard" replace />;
 };
 
-const AppLayout = ({ children, onShorten, links }) => {
+const AppLayout = ({ children, onShorten, links, activeTeamId, onTeamChange }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen bg-bg-primary font-sans text-[#f0f0ff]">
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} links={links} />
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} links={links} activeTeamId={activeTeamId} onTeamChange={onTeamChange} />
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         <Topbar
           onMenuClick={() => setSidebarOpen(true)}
@@ -71,6 +71,7 @@ function App() {
   const { user, profile, isAdmin } = useAuth();
   const toast = useToast();
   const [links, setLinks] = useState([]);
+  const [activeTeamId, setActiveTeamId] = useState('');
   const [bioPage, setBioPage] = useState(INITIAL_BIO_PAGE);
   const [showCreate, setShowCreate] = useState(false);
   const [editingLink, setEditingLink] = useState(null);
@@ -108,27 +109,44 @@ function App() {
     }
   }, [location, user]);
 
+  const refreshLinks = async () => {
+    if (!user) {
+      setLinks([]);
+      return;
+    }
+    try {
+      const { data } = await api.fetchLinks(activeTeamId || undefined);
+      setLinks(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error('Failed to fetch links:', err);
+      setLinks([]);
+    }
+  };
+
   useEffect(() => {
-    const loadLinks = async () => {
+    let cancelled = false;
+    (async () => {
       if (!user) {
-        setLinks([]);
+        if (!cancelled) setLinks([]);
         return;
       }
-
       try {
-        const { data } = await api.fetchLinks();
-        setLinks(Array.isArray(data) ? data : []);
+        const { data } = await api.fetchLinks(activeTeamId || undefined);
+        if (!cancelled) setLinks(Array.isArray(data) ? data : []);
       } catch (err) {
         console.error('Failed to fetch links:', err);
-        setLinks([]);
+        if (!cancelled) setLinks([]);
       }
-    };
-    loadLinks();
-  }, [user]);
+    })();
+    return () => { cancelled = true; };
+  }, [user, activeTeamId]);
 
   const addLink = async (newLinkData) => {
     try {
-      const { data } = await api.createLink(newLinkData);
+      const { data } = await api.createLink({
+        ...newLinkData,
+        ...(activeTeamId ? { teamId: activeTeamId } : {}),
+      });
       setLinks(prev => [data, ...(Array.isArray(prev) ? prev : [])]);
       toast('Link created successfully!', 'success');
       return data;
@@ -200,7 +218,7 @@ function App() {
 
         <Route path="/dashboard" element={
           <PrivateRoute>
-            <AppLayout onShorten={openCreateModal} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links} activeTeamId={activeTeamId} onTeamChange={setActiveTeamId}>
               <Dashboard links={links} />
             </AppLayout>
           </PrivateRoute>
@@ -208,13 +226,14 @@ function App() {
 
         <Route path="/links" element={
           <PrivateRoute>
-            <AppLayout onShorten={openCreateModal} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links} activeTeamId={activeTeamId} onTeamChange={setActiveTeamId}>
               <Links
                 links={links}
                 onDelete={deleteLink}
                 onToggle={toggleLink}
                 onAdd={openCreateModal}
                 onEdit={openEditModal}
+                onRefresh={refreshLinks}
               />
             </AppLayout>
           </PrivateRoute>
@@ -222,7 +241,7 @@ function App() {
 
         <Route path="/analytics" element={
           <PrivateRoute>
-            <AppLayout onShorten={openCreateModal} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links} activeTeamId={activeTeamId} onTeamChange={setActiveTeamId}>
               <Analytics links={links} />
             </AppLayout>
           </PrivateRoute>
@@ -230,7 +249,7 @@ function App() {
 
         <Route path="/qr" element={
           <PrivateRoute>
-            <AppLayout onShorten={openCreateModal} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links} activeTeamId={activeTeamId} onTeamChange={setActiveTeamId}>
               <QRCode links={links} />
             </AppLayout>
           </PrivateRoute>
@@ -238,7 +257,7 @@ function App() {
 
         <Route path="/bio" element={
           <PrivateRoute>
-            <AppLayout onShorten={openCreateModal} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links} activeTeamId={activeTeamId} onTeamChange={setActiveTeamId}>
               <BioPage bioPage={bioPage} setBioPage={setBioPage} />
             </AppLayout>
           </PrivateRoute>
@@ -246,7 +265,7 @@ function App() {
 
         <Route path="/settings" element={
           <PrivateRoute>
-            <AppLayout onShorten={openCreateModal} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links} activeTeamId={activeTeamId} onTeamChange={setActiveTeamId}>
               <Settings />
             </AppLayout>
           </PrivateRoute>
@@ -254,7 +273,7 @@ function App() {
 
         <Route path="/upgrade" element={
           <PrivateRoute>
-            <AppLayout onShorten={openCreateModal} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links} activeTeamId={activeTeamId} onTeamChange={setActiveTeamId}>
               <Upgrade />
             </AppLayout>
           </PrivateRoute>
@@ -262,7 +281,7 @@ function App() {
 
         <Route path="/admin" element={
           <AdminRoute>
-            <AppLayout onShorten={openCreateModal} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links} activeTeamId={activeTeamId} onTeamChange={setActiveTeamId}>
               <AdminPanel links={links} />
             </AppLayout>
           </AdminRoute>
@@ -270,7 +289,7 @@ function App() {
 
         <Route path="/admin/user/:id" element={
           <AdminRoute>
-            <AppLayout onShorten={openCreateModal} links={links}>
+            <AppLayout onShorten={openCreateModal} links={links} activeTeamId={activeTeamId} onTeamChange={setActiveTeamId}>
               <AdminUserDetail />
             </AppLayout>
           </AdminRoute>

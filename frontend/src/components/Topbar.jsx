@@ -1,4 +1,4 @@
-import { Bell, Menu, Plus, Search, X, Clock, Shield, TrendingUp, Zap } from 'lucide-react';
+import { Bell, Menu, Plus, Search, X, Clock, Shield, TrendingUp, Zap, CheckCheck } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as api from '../api';
@@ -67,79 +67,102 @@ const Topbar = ({ onMenuClick, onShorten }) => {
       case 'milestone': return <TrendingUp size={14} className="text-green" />;
       case 'security': return <Shield size={14} className="text-pink" />;
       case 'system': return <Zap size={14} className="text-purple-light" />;
-      default: return <Bell size={14} />;
+      default: return <Bell size={14} className="text-white/60" />;
     }
   };
 
   return (
-    <header className="sticky top-0 z-[90] h-16 border-b border-white/[0.06] bg-bg-primary/80 backdrop-blur-xl px-4 sm:px-6 flex items-center justify-between gap-4">
-      <div className="flex items-center gap-3 flex-1">
-        <button className="lg:hidden p-2 text-white/50 hover:text-white rounded-lg hover:bg-white/[0.05]" onClick={onMenuClick}>
+    <header className="sticky top-0 z-[90] h-16 border-b border-white/[0.06] bg-bg-primary/85 backdrop-blur-xl px-4 sm:px-6 flex items-center justify-between gap-4">
+      <div className="flex items-center gap-3 flex-1 min-w-0">
+        <button
+          className="lg:hidden p-2 text-white/50 hover:text-white rounded-lg hover:bg-white/[0.05] transition-colors"
+          onClick={onMenuClick}
+        >
           <Menu size={19} />
         </button>
 
-        {/* Command Search Bar */}
-        <div className={`
-          hidden md:flex items-center gap-2.5 bg-bg-secondary border border-white/[0.08] px-3.5 py-2 rounded-xl transition-all duration-200
-          ${searching ? 'w-full max-w-md border-purple/50 ring-2 ring-purple/10' : 'w-72'}
-        `}>
-          <Search size={15} className="text-white/30 shrink-0" />
+        {/* Crisp Command Search Bar */}
+        <div
+          className={`
+            hidden md:flex items-center gap-2.5 w-80 bg-bg-secondary/90 border px-3 py-1.5 rounded-[10px] transition-colors duration-200
+            ${searching
+              ? 'border-purple/60 ring-2 ring-purple/10 bg-bg-card'
+              : 'border-white/[0.08] hover:border-white/[0.15]'}
+          `}
+        >
+          <Search size={14} className={searching ? 'text-purple-light shrink-0' : 'text-white/35 shrink-0'} />
           <input
-            className="bg-transparent border-none outline-none text-xs text-white w-full placeholder:text-white/30"
-            placeholder="Search links and press Enter..."
+            className="bg-transparent border-none outline-none text-[13px] text-white w-full placeholder:text-white/30 py-0.5"
+            placeholder="Search links, slugs..."
             value={query}
             onChange={e => setQuery(e.target.value)}
             onKeyDown={handleSearchSubmit}
             onFocus={() => setSearching(true)}
             onBlur={() => { if (!query) setSearching(false); }}
           />
-          {query ? (
-            <button onClick={() => { setQuery(''); setSearching(false); }} className="text-white/30 hover:text-white">
+          {query && (
+            <button
+              onClick={() => { setQuery(''); setSearching(false); }}
+              className="p-0.5 rounded text-white/35 hover:text-white transition-colors"
+            >
               <X size={13} />
             </button>
-          ) : (
-            <kbd className="text-[10px] font-mono text-white/25 bg-white/[0.04] border border-white/[0.07] px-1.5 py-0.5 rounded">
-              ⌘K
-            </kbd>
           )}
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-2.5 shrink-0">
         {/* Notifications */}
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setShowNotifs(!showNotifs)}
-            className={`relative w-9 h-9 flex items-center justify-center rounded-xl transition-all border
-              ${showNotifs ? 'bg-purple/10 border-purple/40 text-white' : 'bg-white/[0.03] border-white/[0.07] text-white/50 hover:text-white hover:border-white/[0.15]'}
+            className={`relative w-9 h-9 flex items-center justify-center rounded-[10px] transition-all border
+              ${showNotifs
+                ? 'bg-purple/10 border-purple/40 text-purple-light'
+                : 'bg-bg-secondary border-white/[0.08] text-white/55 hover:text-white hover:border-white/[0.16]'}
             `}
+            title="Notifications"
           >
-            <Bell size={17} />
+            <Bell size={16} strokeWidth={1.8} />
             {unreadCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-pink text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-bg-primary">
+              <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-pink text-white text-[9px] font-bold rounded-full flex items-center justify-center border-2 border-bg-primary">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {showNotifs && (
-            <div className="absolute right-0 mt-2.5 w-80 bg-bg-card border border-white/[0.09] rounded-2xl shadow-2xl z-[100] overflow-hidden">
-              <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between bg-white/[0.02]">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-white/50">Notifications</span>
+            <div className="absolute right-0 mt-2.5 w-80 sm:w-96 bg-bg-card border border-white/[0.09] rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.65)] z-[100] overflow-hidden animate-fade-in">
+              <div className="h-px bg-gradient-to-r from-transparent via-purple/40 to-transparent" />
+              <div className="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between bg-bg-secondary/70">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-white">Notifications</span>
+                  {unreadCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-md bg-purple/15 text-purple-light text-[10px] font-mono font-bold">
+                      {unreadCount} new
+                    </span>
+                  )}
+                </div>
                 {unreadCount > 0 && (
                   <button
                     onClick={handleMarkAllRead}
-                    className="text-[11px] font-semibold text-purple-light hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-light hover:text-white transition-colors"
                   >
-                    Mark all read
+                    <CheckCheck size={13} /> Mark all read
                   </button>
                 )}
               </div>
-              <div className="max-h-[380px] overflow-y-auto">
+
+              <div className="max-h-[360px] overflow-y-auto">
                 {safeNotifications.length === 0 ? (
-                  <div className="p-8 text-center">
-                    <Bell size={26} className="mx-auto mb-2.5 opacity-15" />
-                    <p className="text-xs text-white/30 font-medium">No notifications yet</p>
+                  <div className="px-6 py-10 text-center space-y-2.5">
+                    <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mx-auto text-white/30">
+                      <Bell size={19} strokeWidth={1.6} />
+                    </div>
+                    <p className="text-xs font-bold text-white/75">All caught up</p>
+                    <p className="text-[11px] text-white/35 max-w-[220px] mx-auto leading-relaxed">
+                      Click milestones and security alerts will show up here.
+                    </p>
                   </div>
                 ) : (
                   <div className="divide-y divide-white/[0.05]">
@@ -150,18 +173,18 @@ const Topbar = ({ onMenuClick, onShorten }) => {
                         onClick={() => handleMarkRead(n.id)}
                       >
                         <div className="flex gap-3">
-                          <div className="mt-0.5 w-7 h-7 rounded-lg bg-white/[0.04] flex items-center justify-center shrink-0">
+                          <div className="mt-0.5 w-8 h-8 rounded-[10px] bg-white/[0.04] border border-white/[0.07] flex items-center justify-center shrink-0">
                             {getIcon(n.type)}
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-bold text-white mb-0.5 truncate">{n.title}</p>
-                            <p className="text-xs text-white/45 line-clamp-2 mb-1.5">{n.message}</p>
+                            <p className="text-xs text-white/50 line-clamp-2 mb-1.5 leading-relaxed">{n.message}</p>
                             <div className="flex items-center gap-1.5 text-[10px] text-white/30">
                               <Clock size={10} />
                               {new Date(n.created_at).toLocaleDateString()}
                             </div>
                           </div>
-                          {!n.is_read && <div className="w-1.5 h-1.5 rounded-full bg-purple-light mt-1.5" />}
+                          {!n.is_read && <div className="w-1.5 h-1.5 rounded-full bg-purple-light mt-1.5 shrink-0" />}
                         </div>
                       </div>
                     ))}
@@ -174,7 +197,7 @@ const Topbar = ({ onMenuClick, onShorten }) => {
 
         {/* Create Button */}
         <button
-          className="btn btn-primary !py-2 !px-4 !rounded-xl text-xs"
+          className="btn btn-primary !py-2 !px-3.5 !rounded-[10px] text-xs"
           onClick={onShorten}
         >
           <Plus size={15} />

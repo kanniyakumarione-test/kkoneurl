@@ -22,6 +22,13 @@ const NotFound = () => {
           title: 'Maximum clicks reached',
           desc: 'This promotional link has reached its maximum click cap and is no longer active.',
         }
+      : errorType === 'scheduled'
+      ? {
+          icon: <Clock size={28} className="text-cyan" />,
+          badge: 'Scheduled Launch',
+          title: 'This link is not live yet',
+          desc: 'The creator scheduled this link to activate at a later date. Please check back soon.',
+        }
       : {
           icon: <AlertTriangle size={28} className="text-purple-light" />,
           badge: '404 • Not Found',

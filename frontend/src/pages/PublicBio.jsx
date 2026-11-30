@@ -138,6 +138,7 @@ const PublicBio = () => {
                 href={safeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => api.trackBioLinkClick(cleanHandle, link.id).catch(() => {})}
                 className={`group block p-5 rounded-[2rem] border transition-all hover:scale-[1.02] active:scale-[0.98] ${t.btn}`}
                 style={{ borderColor: isCustom ? `${accentColor}40` : (!t.glass && !t.neo ? `${link.color}40` : undefined) }}
               >

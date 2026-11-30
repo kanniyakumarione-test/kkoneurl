@@ -12,7 +12,7 @@ const isSafeHttpUrl = (value) => {
 
 exports.shortenUrl = async (req, res) => {
   try {
-    const { originalUrl, customSlug, title, password, expiresAt, maxClicks, tags, device_routing, geo_redirects, ab_test, abEnabled, urlB, abSplit, utm_params, pixels } = req.body;
+    const { originalUrl, customSlug, title, password, expiresAt, startsAt, maxClicks, tags, device_routing, geo_redirects, ab_test, abEnabled, urlB, abSplit, utm_params, pixels, og_meta, teamId } = req.body;
     if (!isSafeHttpUrl(originalUrl)) {
       return res.status(400).json({ message: 'Please provide a valid http:// or https:// URL.' });
     }
@@ -24,6 +24,7 @@ exports.shortenUrl = async (req, res) => {
     const hasPixels = pixels && typeof pixels === 'object' && (pixels.metaPixelId?.trim() || pixels.gaMeasurementId?.trim());
     const parsedMaxClicks = maxClicks ? Number(maxClicks) : null;
     const hasMaxClicks = Number.isFinite(parsedMaxClicks) && parsedMaxClicks > 0;
+    const hasOgMeta = og_meta && typeof og_meta === 'object' && (og_meta.title?.trim() || og_meta.description?.trim() || og_meta.image?.trim());
 
     if (!isProOrAdmin) {
       if (customSlug) {
@@ -43,6 +44,9 @@ exports.shortenUrl = async (req, res) => {
       }
       if (hasMaxClicks) {
         return res.status(403).json({ message: 'Max click expiration is a Pro feature.' });
+      }
+      if (hasOgMeta) {
+        return res.status(403).json({ message: 'Custom social preview cards are a Pro feature.' });
       }
     }
     
@@ -93,6 +97,13 @@ exports.shortenUrl = async (req, res) => {
       }
     }
 
+    const safeOgMeta = {};
+    if (og_meta && typeof og_meta === 'object') {
+      if (typeof og_meta.title === 'string' && og_meta.title.trim()) safeOgMeta.title = og_meta.title.trim().slice(0, 120);
+      if (typeof og_meta.description === 'string' && og_meta.description.trim()) safeOgMeta.description = og_meta.description.trim().slice(0, 240);
+      if (typeof og_meta.image === 'string' && isSafeHttpUrl(og_meta.image)) safeOgMeta.image = og_meta.image.trim();
+    }
+
     const safePixels = {};
     if (pixels && typeof pixels === 'object') {
       if (typeof pixels.metaPixelId === 'string' && /^\d{6,20}$/.test(pixels.metaPixelId.trim())) {
@@ -111,6 +122,7 @@ exports.shortenUrl = async (req, res) => {
         short_code: shortCode,
         title: title || originalUrl.trim(),
         password,
+        starts_at: startsAt || null,
         expires_at: expiresAt || null,
         max_clicks: hasMaxClicks ? Math.floor(parsedMaxClicks) : null,
         tags: tagsArray,
@@ -118,6 +130,8 @@ exports.shortenUrl = async (req, res) => {
         geo_redirects: safeGeoRedirects,
         utm_params: safeUtmParams,
         pixels: safePixels,
+        og_meta: safeOgMeta,
+        ...(teamId ? { team_id: teamId } : {}),
         ...(abTestConfig ? { ab_test: abTestConfig } : {})
       }])
       .select()
@@ -151,7 +165,10 @@ exports.redirectUrl = async (req, res) => {
       return res.redirect('https://kkoneurl.kanniyakumarione.com/404');
     }
 
-    // 1. 🛡️ Expiration & Max Clicks Check
+    // 1. 🛡️ Scheduled Start, Expiration & Max Clicks Check
+    if (link.starts_at && new Date(link.starts_at) > new Date()) {
+      return res.redirect('https://kkoneurl.kanniyakumarione.com/404?error=scheduled');
+    }
     if (link.expires_at && new Date(link.expires_at) < new Date()) {
       return res.redirect('https://kkoneurl.kanniyakumarione.com/404?error=expired');
     }
@@ -287,6 +304,17 @@ exports.redirectUrl = async (req, res) => {
       }
     }
 
+    // Serve Custom OG Meta Card for social crawlers
+    const isSocialCrawler = /facebookexternalhit|twitterbot|whatsapp|linkedinbot|slackbot|discordbot|telegrambot/i.test(userAgent);
+    if (isSocialCrawler && link.og_meta && (link.og_meta.title || link.og_meta.description || link.og_meta.image)) {
+      const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const ogTitle = esc(link.og_meta.title || link.title || 'KKOneURL');
+      const ogDesc = esc(link.og_meta.description || '');
+      const ogImg = link.og_meta.image && isSafeHttpUrl(link.og_meta.image) ? esc(link.og_meta.image) : '';
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(200).send(`<!doctype html><html><head><meta charset="utf-8"><title>${ogTitle}</title><meta property="og:title" content="${ogTitle}" /><meta property="og:description" content="${ogDesc}" />${ogImg ? `<meta property="og:image" content="${ogImg}" /><meta name="twitter:image" content="${ogImg}" />` : ''}<meta name="twitter:card" content="summary_large_image" /><meta name="twitter:title" content="${ogTitle}" /><meta name="twitter:description" content="${ogDesc}" /></head><body></body></html>`);
+    }
+
     // Fire Retargeting Pixels interstitial if configured
     const metaId = link.pixels?.metaPixelId;
     const gaId = link.pixels?.gaMeasurementId;
@@ -306,6 +334,17 @@ exports.redirectUrl = async (req, res) => {
 
 exports.getLinks = async (req, res) => {
   try {
+    const { teamId } = req.query;
+    if (teamId) {
+      const { data: ownedTeam } = await supabase.from('teams').select('id').eq('id', teamId).eq('owner_id', req.user.id).maybeSingle();
+      const { data: memberRow } = await supabase.from('team_members').select('id').eq('team_id', teamId).eq('email', req.user.email.toLowerCase()).maybeSingle();
+      if (!ownedTeam && !memberRow) {
+        return res.status(403).json({ message: 'Forbidden: Not a member of this workspace' });
+      }
+      const { data, error } = await supabase.from('links').select('*').eq('team_id', teamId).order('created_at', { ascending: false });
+      if (error) throw error;
+      return res.json((data || []).map(l => ({ ...l, _id: l.id })));
+    }
     const { data, error } = await supabase.from('links').select('*').eq('user_id', req.user.id).order('created_at', { ascending: false });
     if (error) throw error;
     res.json(data.map(l => ({ ...l, _id: l.id })));
@@ -375,7 +414,7 @@ exports.getGlobalStats = async (req, res) => {
 exports.updateLink = async (req, res) => {
   try {
     const { id } = req.params;
-    const { originalUrl, title, password, expiresAt, maxClicks, device_routing, geo_redirects, ab_test, utm_params, pixels } = req.body;
+    const { originalUrl, title, password, expiresAt, startsAt, maxClicks, device_routing, geo_redirects, ab_test, utm_params, pixels, og_meta } = req.body;
     const isProOrAdmin = req.user.plan === 'pro' || req.user.isAdmin;
 
     const { data: existing, error: fetchError } = await supabase
@@ -399,6 +438,7 @@ exports.updateLink = async (req, res) => {
     if (title !== undefined) updateData.title = title.trim() || updateData.original_url || existing.original_url;
     if (password !== undefined) updateData.password = password || null;
     if (expiresAt !== undefined) updateData.expires_at = expiresAt || null;
+    if (startsAt !== undefined) updateData.starts_at = startsAt || null;
 
     if (maxClicks !== undefined) {
       const parsed = maxClicks ? Number(maxClicks) : null;
@@ -452,6 +492,16 @@ exports.updateLink = async (req, res) => {
       updateData.pixels = safePix;
     }
 
+    if (og_meta !== undefined) {
+      const hasOg = og_meta?.title?.trim() || og_meta?.description?.trim() || og_meta?.image?.trim();
+      if (hasOg && !isProOrAdmin) return res.status(403).json({ message: 'Custom social preview cards are a Pro feature.' });
+      const safeOg = {};
+      if (typeof og_meta?.title === 'string' && og_meta.title.trim()) safeOg.title = og_meta.title.trim().slice(0, 120);
+      if (typeof og_meta?.description === 'string' && og_meta.description.trim()) safeOg.description = og_meta.description.trim().slice(0, 240);
+      if (typeof og_meta?.image === 'string' && isSafeHttpUrl(og_meta.image)) safeOg.image = og_meta.image.trim();
+      updateData.og_meta = safeOg;
+    }
+
     const { data: updated, error } = await supabase
       .from('links')
       .update(updateData)
@@ -494,5 +544,44 @@ exports.previewTitle = async (req, res) => {
     res.json({ title });
   } catch {
     res.json({ title: '' });
+  }
+};
+
+
+exports.checkLinkHealth = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { data: link, error } = await supabase
+      .from('links')
+      .select('original_url')
+      .eq('id', id)
+      .eq('user_id', req.user.id)
+      .single();
+
+    if (error || !link) return res.status(404).json({ message: 'Link not found' });
+    if (!isSafeHttpUrl(link.original_url)) return res.json({ ok: false, status: 0, message: 'Invalid URL' });
+
+    const parsed = new URL(link.original_url);
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.startsWith('192.168.') || host.startsWith('10.') || host.startsWith('169.254.')) {
+      return res.json({ ok: false, status: 0, message: 'Private host blocked' });
+    }
+
+    const axios = require('axios');
+    let resp;
+    try {
+      resp = await axios.head(parsed.href, { timeout: 3000, maxRedirects: 3, validateStatus: () => true });
+      if (resp.status === 405 || resp.status === 403) {
+        resp = await axios.get(parsed.href, { timeout: 3000, maxRedirects: 3, maxContentLength: 50000, validateStatus: () => true });
+      }
+    } catch {
+      return res.json({ ok: false, status: 0, message: 'Unreachable' });
+    }
+
+    const ok = resp.status >= 200 && resp.status < 400;
+    res.json({ ok, status: resp.status });
+  } catch (err) {
+    console.error('Health Check Error:', err);
+    res.status(500).json({ message: 'Failed to check link health' });
   }
 };

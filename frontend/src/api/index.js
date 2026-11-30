@@ -56,10 +56,11 @@ API.interceptors.request.use((config) => {
   return config;
 });
 
-export const fetchLinks = () => API.get('/links');
+export const fetchLinks = (teamId) => API.get('/links', { params: teamId ? { teamId } : {} });
 export const createLink = (linkData) => API.post('/links/shorten', linkData);
 export const updateLink = (id, linkData) => API.patch(`/links/${id}`, linkData);
 export const previewLinkTitle = (url) => API.post('/links/preview-title', { url });
+export const checkLinkHealth = (id) => API.post(`/links/${id}/check-health`);
 export const deleteLink = (id) => API.delete(`/links/${id}`);
 export const toggleLinkStatus = (id) => API.patch(`/links/${id}/toggle`);
 export const fetchLinkAnalytics = (id) => API.get(`/links/${id}/analytics`);
@@ -73,6 +74,8 @@ export const fetchPublicProfile = (username) => API.get(`/auth/public/${username
 export const changePassword = (passwordData) => API.put('/auth/change-password', passwordData);
 export const generateApiKey = () => API.post('/auth/generate-api-key');
 export const signupNewsletter = (username, email) => API.post(`/auth/newsletter/${username}/signup`, { email });
+export const fetchNewsletterSubscribers = () => API.get('/auth/newsletter/subscribers');
+export const trackBioLinkClick = (username, linkId) => API.post(`/auth/public/${username}/click`, { linkId });
 
 export const fetchNotifications = () => API.get('/notifications');
 export const deleteNotification = (id) => API.delete(`/notifications/${id}`);

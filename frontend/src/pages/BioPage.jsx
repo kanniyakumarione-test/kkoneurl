@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Plus, Trash2, ExternalLink, Eye, Save, AlertCircle, Play, Zap, Share2, Sparkles, X } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, Eye, Save, AlertCircle, Play, Zap, Share2, Sparkles, X, Download, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../context/AuthContext';
@@ -89,11 +89,16 @@ const BioPage = ({ bioPage, setBioPage }) => {
   const [newEmbed, setNewEmbed] = useState({ type: 'youtube', url: '' });
   const [canChangeUsername, setCanChangeUsername] = useState(true);
   const [daysRemaining, setDaysRemaining] = useState(0);
+  const [subscribers, setSubscribers] = useState([]);
 
   useEffect(() => {
     const loadProfile = async () => {
       try {
-        const { data } = await api.getProfile();
+        const [{ data }, subRes] = await Promise.all([
+          api.getProfile(),
+          api.fetchNewsletterSubscribers().catch(() => ({ data: { subscribers: [] } })),
+        ]);
+        setSubscribers(subRes?.data?.subscribers || []);
         const profileData = {
           username: data.username || '',
           displayName: data.display_name || '',
@@ -183,9 +188,19 @@ const BioPage = ({ bioPage, setBioPage }) => {
         {/* Editor Side */}
         <div className="lg:col-span-8 space-y-6 min-w-0 w-full">
           <div className="card !p-0 overflow-hidden border-white/5 bg-white/[0.02] backdrop-blur-xl">
-            <div className="flex border-b border-white/5 overflow-x-auto no-scrollbar scroll-smooth">
-              {['links', 'social', 'embeds', 'profile', 'theme'].map(tab => (
-                <button key={tab} className={`flex-1 min-w-[90px] py-4 md:py-5 text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === tab ? 'bg-purple/10 text-purple-light border-b-2 border-purple-light' : 'text-white/40 hover:text-white hover:bg-white/5'}`} onClick={() => setActiveTab(tab)}>{tab}</button>
+            <div className="grid grid-cols-3 gap-1.5 p-2 border-b border-white/5 md:p-0 md:gap-0 md:flex">
+              {['links', 'social', 'embeds', 'profile', 'theme', 'subscribers'].map(tab => (
+                <button
+                  key={tab}
+                  className={`py-2.5 px-2 rounded-xl md:rounded-none md:flex-1 md:py-5 text-[10px] font-black uppercase tracking-wider md:tracking-widest transition-all text-center truncate ${
+                    activeTab === tab
+                      ? 'bg-purple/15 text-purple-light border border-purple/30 md:border-0 md:border-b-2 md:border-purple-light'
+                      : 'text-white/45 hover:text-white hover:bg-white/5 border border-transparent'
+                  }`}
+                  onClick={() => setActiveTab(tab)}
+                >
+                  {tab === 'subscribers' ? `Subscribers (${subscribers.length})` : tab}
+                </button>
               ))}
             </div>
 
@@ -193,13 +208,16 @@ const BioPage = ({ bioPage, setBioPage }) => {
               {activeTab === 'links' && (
                 <div className="space-y-4">
                   {bioPage.links.map(link => (
-                    <div key={link.id} className="flex items-center gap-4 p-4 bg-white/5 border border-white/5 rounded-2xl group transition-all hover:border-white/10">
+                    <div key={link.id} className="flex items-center gap-3 sm:gap-4 p-3.5 sm:p-4 bg-white/5 border border-white/5 rounded-2xl group transition-all hover:border-white/10">
                       <div className="w-10 h-10 rounded-xl bg-bg-secondary flex items-center justify-center text-xl flex-shrink-0">{link.icon}</div>
                       <div className="flex-1 min-w-0">
                         <p className="font-bold text-sm truncate">{link.label}</p>
                         <p className="text-[10px] text-white/20 truncate font-mono">{link.url}</p>
                       </div>
-                      <button className="p-2 text-white/20 hover:text-pink transition-colors" onClick={() => setBioPage(prev => ({ ...prev, links: prev.links.filter(l => l.id !== link.id) }))}><Trash2 size={16} /></button>
+                      <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-white/60 shrink-0">
+                        {link.clicks || 0} clicks
+                      </span>
+                      <button className="p-2 text-white/20 hover:text-pink transition-colors shrink-0" onClick={() => setBioPage(prev => ({ ...prev, links: prev.links.filter(l => l.id !== link.id) }))}><Trash2 size={16} /></button>
                     </div>
                   ))}
                   <div className="card !bg-bg-secondary/30 border-dashed border-white/10 mt-8 p-6">
@@ -345,6 +363,52 @@ const BioPage = ({ bioPage, setBioPage }) => {
                   </div>
                 </div>
               )}
+
+               {activeTab === 'subscribers' && (
+                <div className="space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-sm font-bold text-white">Newsletter Subscribers</h4>
+                      <p className="text-xs text-white/40">{subscribers.length} total subscriber{subscribers.length === 1 ? '' : 's'} collected from your Bio Page</p>
+                    </div>
+                    {subscribers.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const csv = ['email,subscribed_at', ...subscribers.map(s => `${s.email},${s.created_at}`)].join('\n');
+                          const blob = new Blob([csv], { type: 'text/csv' });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = `subscribers-${bioPage.username || 'bio'}.csv`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                          toast('Subscribers CSV exported!', 'success');
+                        }}
+                        className="btn btn-secondary !py-2 !px-4 text-[10px] font-black uppercase tracking-widest flex items-center gap-2"
+                      >
+                        <Download size={14} /> Export CSV
+                      </button>
+                    )}
+                  </div>
+                  {subscribers.length === 0 ? (
+                    <div className="p-10 border border-dashed border-white/10 rounded-2xl text-center space-y-2">
+                      <Mail size={24} className="mx-auto text-white/20" />
+                      <p className="text-sm font-bold text-white/60">No subscribers yet</p>
+                      <p className="text-xs text-white/30">Enable the Newsletter Signup toggle in the Profile tab so visitors can subscribe.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+                      {subscribers.map(sub => (
+                        <div key={sub.id} className="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/5">
+                          <span className="text-sm font-medium text-white truncate">{sub.email}</span>
+                          <span className="text-[11px] text-white/30 shrink-0">{new Date(sub.created_at).toLocaleDateString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+               )}
 
                {activeTab === 'theme' && (
                 <div className="space-y-8">

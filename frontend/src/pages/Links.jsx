@@ -1,16 +1,17 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Search, Plus, Copy, ExternalLink, Trash2,
-  Lock, Clock, Tag, Link2, Power, Pencil
+  Lock, Clock, Tag, Link2, Power, Pencil, Activity
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
 import MoveToBundleModal from '../components/MoveToBundleModal';
-import { useAuth } from '../context/AuthContext';
+import * as api from '../api';
 
-const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove, onEdit }) => {
+const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove, onEdit, onCheckHealth, healthStatus }) => {
   const active = link.is_active ?? link.isActive ?? true;
   const navigate = useNavigate();
+  const id = link._id || link.id;
 
   return (
     <div className={`card !p-4 transition-all duration-200 ${!active ? 'opacity-55' : 'hover:border-white/[0.15]'}`}>
@@ -22,13 +23,18 @@ const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove, onEdit }) => {
           </div>
 
           <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-0.5">
-              <h3 className="font-bold text-sm text-white truncate">{link.title || link.short_code}</h3>
+            <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+              <h3 className="font-bold text-sm text-white truncate max-w-[240px] sm:max-w-md">{link.title || link.short_code}</h3>
               {link.password && <Lock size={12} className="text-orange shrink-0" />}
               {link.expires_at && <Clock size={12} className="text-white/35 shrink-0" />}
               <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${active ? 'bg-purple/10 text-purple-light' : 'bg-white/[0.05] text-white/40'}`}>
                 {active ? 'Active' : 'Paused'}
               </span>
+              {healthStatus && (
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold ${healthStatus.ok ? 'bg-green/10 text-green' : 'bg-pink/10 text-pink'}`}>
+                  {healthStatus.ok ? `OK ${healthStatus.status}` : `Dead ${healthStatus.status || ''}`}
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2 text-xs">
               <a
@@ -63,19 +69,22 @@ const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove, onEdit }) => {
             <button onClick={() => onCopy(`https://kkoneurl.kanniyakumarione.com/${link.short_code}`)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-white transition-colors" title="Copy short URL">
               <Copy size={15} />
             </button>
+            <button onClick={() => onCheckHealth(id)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-green transition-colors" title="Check Link Health">
+              <Activity size={15} />
+            </button>
             <button onClick={() => onMove(link)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-cyan transition-colors" title="Move to Bundle">
               <Tag size={15} />
             </button>
-            <button onClick={() => navigate(`/analytics?id=${link._id || link.id}`)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-purple-light transition-colors" title="Analytics">
+            <button onClick={() => navigate(`/analytics?id=${id}`)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-purple-light transition-colors" title="Analytics">
               <ExternalLink size={15} />
             </button>
             <button onClick={() => onEdit(link)} className="p-2 rounded-lg hover:bg-white/[0.06] text-white/40 hover:text-white transition-colors" title="Edit Link">
               <Pencil size={15} />
             </button>
-            <button onClick={() => onToggle(link._id || link.id)} className={`p-2 rounded-lg hover:bg-white/[0.06] transition-colors ${active ? 'text-white/40 hover:text-orange' : 'text-purple-light'}`} title={active ? 'Pause Link' : 'Activate Link'}>
+            <button onClick={() => onToggle(id)} className={`p-2 rounded-lg hover:bg-white/[0.06] transition-colors ${active ? 'text-white/40 hover:text-orange' : 'text-purple-light'}`} title={active ? 'Pause Link' : 'Activate Link'}>
               <Power size={15} />
             </button>
-            <button onClick={() => onDelete(link._id || link.id)} className="p-2 rounded-lg hover:bg-pink/10 text-white/40 hover:text-pink transition-colors" title="Delete">
+            <button onClick={() => onDelete(id)} className="p-2 rounded-lg hover:bg-pink/10 text-white/40 hover:text-pink transition-colors" title="Delete">
               <Trash2 size={15} />
             </button>
           </div>
@@ -85,18 +94,36 @@ const LinkCard = ({ link, onDelete, onToggle, onCopy, onMove, onEdit }) => {
   );
 };
 
-const Links = ({ links, onDelete, onToggle, onAdd, onEdit }) => {
+const Links = ({ links, onDelete, onToggle, onAdd, onEdit, onRefresh }) => {
   const safeLinks = Array.isArray(links) ? links : [];
   const toast = useToast();
   const [searchParams] = useSearchParams();
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [filter, setFilter] = useState('all');
+  const [bundleFilter, setBundleFilter] = useState('all');
+  const [bundles, setBundles] = useState([]);
   const [selectedLink, setSelectedLink] = useState(null);
-  const { refreshProfile } = useAuth();
+  const [healthMap, setHealthMap] = useState({});
+
+  useEffect(() => {
+    api.fetchBundles()
+      .then(({ data }) => setBundles(Array.isArray(data) ? data : []))
+      .catch(() => {});
+  }, []);
 
   const handleCopy = (shortUrl) => {
     navigator.clipboard.writeText(shortUrl);
     toast('Copied to clipboard!', 'success');
+  };
+
+  const handleCheckHealth = async (id) => {
+    try {
+      const { data } = await api.checkLinkHealth(id);
+      setHealthMap(prev => ({ ...prev, [id]: data }));
+      toast(data.ok ? `Destination healthy (HTTP ${data.status})` : `Destination issue (${data.status || data.message})`, data.ok ? 'success' : 'error');
+    } catch {
+      toast('Failed to check link health', 'error');
+    }
   };
 
   const filtered = safeLinks.filter(l => {
@@ -111,7 +138,11 @@ const Links = ({ links, onDelete, onToggle, onAdd, onEdit }) => {
       (filter === 'active' && active) ||
       (filter === 'inactive' && !active);
 
-    return matchesSearch && matchesFilter;
+    const matchesBundle =
+      bundleFilter === 'all' ||
+      (bundleFilter === 'none' ? !l.bundle_id : l.bundle_id === bundleFilter);
+
+    return matchesSearch && matchesFilter && matchesBundle;
   });
 
   return (
@@ -137,6 +168,19 @@ const Links = ({ links, onDelete, onToggle, onAdd, onEdit }) => {
             onChange={e => setSearch(e.target.value)}
           />
         </div>
+
+        <select
+          value={bundleFilter}
+          onChange={e => setBundleFilter(e.target.value)}
+          className="input md:w-48 !py-2.5 !text-xs"
+        >
+          <option value="all" className="bg-bg-card text-white">All Bundles</option>
+          <option value="none" className="bg-bg-card text-white">Unbundled</option>
+          {bundles.map(b => (
+            <option key={b.id} value={b.id} className="bg-bg-card text-white">{b.name}</option>
+          ))}
+        </select>
+
         <div className="inline-flex bg-bg-secondary border border-white/[0.08] p-1 rounded-xl w-fit">
           {['all', 'active', 'inactive'].map(f => (
             <button
@@ -170,6 +214,8 @@ const Links = ({ links, onDelete, onToggle, onAdd, onEdit }) => {
               onCopy={handleCopy}
               onMove={setSelectedLink}
               onEdit={onEdit}
+              onCheckHealth={handleCheckHealth}
+              healthStatus={healthMap[link._id || link.id]}
             />
           ))
         )}
@@ -179,7 +225,10 @@ const Links = ({ links, onDelete, onToggle, onAdd, onEdit }) => {
         <MoveToBundleModal
           link={selectedLink}
           onClose={() => setSelectedLink(null)}
-          onUpdate={refreshProfile}
+          onUpdate={() => {
+            onRefresh?.();
+            api.fetchBundles().then(({ data }) => setBundles(Array.isArray(data) ? data : [])).catch(() => {});
+          }}
         />
       )}
     </div>

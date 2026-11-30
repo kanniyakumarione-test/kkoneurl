@@ -34,6 +34,18 @@
   h1, h2, h3, h4, h5 {
     @apply font-display tracking-tight;
   }
+  /* Remove white/browser focus outline on mouse clicks and Recharts SVGs across the site */
+  *:focus:not(:focus-visible) {
+    outline: none !important;
+  }
+  svg:focus,
+  svg *:focus,
+  .recharts-wrapper:focus,
+  .recharts-wrapper *:focus,
+  .recharts-surface:focus {
+    outline: none !important;
+    box-shadow: none !important;
+  }
 }
 
 @layer components {

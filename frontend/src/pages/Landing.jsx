@@ -15,43 +15,43 @@ const FEATURES = [
   {
     icon: <Link2 size={19} strokeWidth={1.75} />,
     accent: 'text-purple-light bg-purple/10 border-purple/20',
-    title: 'Custom Branded Slugs',
-    desc: 'Replace messy query strings with clean, memorable short links that lift click-through rates across every channel.',
+    title: 'Custom Branded Slugs & Smart Suggestions',
+    desc: 'Replace messy query strings with clean, memorable short links, instant title-based slug suggestions, and custom social preview cards (OG title, description & image).',
     span: 'md:col-span-4'
   },
   {
     icon: <BarChart3 size={19} strokeWidth={1.75} />,
     accent: 'text-cyan bg-cyan/10 border-cyan/20',
-    title: 'Real-Time Telemetry',
-    desc: 'Track clicks, unique visitors, browsers, and countries the millisecond a link is opened.',
+    title: 'Real-Time Telemetry & Health Checks',
+    desc: 'Track clicks, unique visitors, browsers, and countries in real time—plus 1-click destination health checks to catch dead URLs.',
     span: 'md:col-span-2'
   },
   {
     icon: <QrCode size={19} strokeWidth={1.75} />,
     accent: 'text-green bg-green/10 border-green/20',
     title: 'Dynamic QR Studio',
-    desc: 'Generate crisp, high-contrast QR codes in custom palettes ready for print or screens.',
+    desc: 'Generate crisp, high-contrast QR codes in custom palettes ready for print, packaging, or screens.',
     span: 'md:col-span-2'
   },
   {
     icon: <Globe size={19} strokeWidth={1.75} />,
     accent: 'text-orange bg-orange/10 border-orange/20',
-    title: 'Smart Geo & A/B Routing',
-    desc: 'Route visitors by country, split-test landing pages, and optimize conversions automatically.',
+    title: 'Geo, A/B & Pixel Routing',
+    desc: 'Route visitors by country, split-test landing pages, append UTM tags, and fire Meta/Google retargeting pixels.',
     span: 'md:col-span-2'
   },
   {
     icon: <Smartphone size={19} strokeWidth={1.75} />,
     accent: 'text-pink bg-pink/10 border-pink/20',
-    title: 'OS-Aware Deep Links',
-    desc: 'Automatically send iOS users to the App Store and Android users to Google Play.',
+    title: 'OS Deep Links & Bio Pages',
+    desc: 'Send iOS/Android users to app stores or publish a custom @username bio page with embeds, button click counts, and newsletter capture.',
     span: 'md:col-span-2'
   },
   {
     icon: <Shield size={19} strokeWidth={1.75} />,
     accent: 'text-purple-light bg-purple/10 border-purple/20',
-    title: 'Password Gates, Link Bundles & Scheduled Expiry',
-    desc: 'Group campaigns into bundles, lock private destinations behind a password screen, or schedule automatic link expiration.',
+    title: 'Team Workspaces, CSV Batch, Scheduled Launches & Bookmarklet',
+    desc: 'Collaborate in shared team spaces, import CSVs to batch-shorten URLs, lock links with passwords, schedule future launches or expiry dates, and shorten any page via our 1-click browser bookmarklet.',
     span: 'md:col-span-6'
   },
 ];
@@ -195,11 +195,14 @@ const Landing = () => {
   return (
     <div className="min-h-screen bg-bg-primary text-[#f4f4f6] overflow-x-hidden relative">
       <Helmet>
-        <title>KKOneURL | Modern URL Shortener, QR Studio & Link Analytics</title>
-        <meta name="description" content="Shorten, brand, and track every link with KKOneURL. Built for creators and high-growth teams with real-time analytics, QR codes, and bio pages." />
-        <meta name="keywords" content="url shortener, link analytics, branded links, qr code generator, link in bio" />
-        <meta property="og:title" content="KKOneURL | Precision Link Infrastructure" />
-        <meta property="og:description" content="Transform long URLs into fast, trackable, branded links." />
+        <title>KKOneURL | URL Shortener, Custom Links, QR Studio &amp; Link Analytics</title>
+        <meta name="description" content="Shorten, brand, and track every link with KKOneURL. Custom slugs, dynamic QR codes, bio pages with newsletter capture, A/B &amp; geo routing, scheduled launches, team workspaces, and REST API." />
+        <meta name="keywords" content="url shortener, link analytics, branded links, qr code generator, link in bio, a/b testing, geo routing, team workspaces, developer api" />
+        <link rel="canonical" href="https://kkoneurl.kanniyakumarione.com/" />
+        <meta property="og:title" content="KKOneURL | URL Shortener, Custom Links, QR Studio &amp; Link Analytics" />
+        <meta property="og:description" content="Transform long URLs into fast, trackable, branded links with QR codes, bio pages, A/B routing, and real-time analytics." />
+        <meta property="og:url" content="https://kkoneurl.kanniyakumarione.com/" />
+        <meta property="og:image" content="https://kkoneurl.kanniyakumarione.com/og-image.png" />
         <meta name="twitter:card" content="summary_large_image" />
       </Helmet>
 

@@ -18,6 +18,7 @@ router.use(protect);
 router.get('/', controller.getLinks);
 router.post('/shorten', controller.shortenUrl);
 router.post('/preview-title', controller.previewTitle);
+router.post('/:id/check-health', controller.checkLinkHealth);
 router.patch('/:id', controller.updateLink);
 router.get('/:id/analytics', controller.getLinkAnalytics);
 router.delete('/:id', controller.deleteLink);

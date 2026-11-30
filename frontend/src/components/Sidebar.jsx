@@ -1,9 +1,11 @@
+import { useState, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, Link2, BarChart3, QrCode,
   Users, Settings, X, LogOut, Shield, Sparkles, AlertTriangle, ArrowUpRight
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import * as api from '../api';
 import BrandMark from './BrandMark';
 
 const navItems = [
@@ -17,10 +19,23 @@ const navItems = [
 
 const adminNavItem = { path: '/admin', icon: <Shield size={17} strokeWidth={1.75} />, label: 'Admin Panel' };
 
-const Sidebar = ({ open, onClose, links = [] }) => {
+const Sidebar = ({ open, onClose, links = [], activeTeamId = '', onTeamChange }) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, profile, logout, isAdmin, isExpiringSoon } = useAuth();
+  const [teams, setTeams] = useState([]);
+
+  useEffect(() => {
+    if (!user) return;
+    api.fetchTeams()
+      .then(({ data }) => {
+        const owned = (data?.owned || []).map(t => ({ id: t.id, name: t.name }));
+        const member = (data?.memberOf || []).filter(m => m.teams).map(m => ({ id: m.teams.id, name: m.teams.name }));
+        const merged = [...owned, ...member].filter((t, i, arr) => arr.findIndex(x => x.id === t.id) === i);
+        setTeams(merged);
+      })
+      .catch(() => {});
+  }, [user]);
 
   const visibleNavItems = isAdmin ? [...navItems, adminNavItem] : navItems;
 
@@ -60,6 +75,21 @@ const Sidebar = ({ open, onClose, links = [] }) => {
 
         {/* Navigation */}
         <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
+          {teams.length > 0 && onTeamChange && (
+            <div className="px-1 pb-4">
+              <p className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">Active Space</p>
+              <select
+                value={activeTeamId}
+                onChange={(e) => onTeamChange(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-bg-card border border-white/[0.08] text-xs font-semibold text-white outline-none focus:border-purple/60"
+              >
+                <option value="" className="bg-bg-card text-white">Personal Workspace</option>
+                {teams.map(t => (
+                  <option key={t.id} value={t.id} className="bg-bg-card text-white">Team: {t.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/30">Workspace</p>
           {visibleNavItems.map((item) => {
             const isActive = location.pathname === item.path;

@@ -61,6 +61,7 @@ const CreateLinkModal = ({ onClose, onAdd, onUpdate, editingLink, initialUrl }) 
     customSlug: editingLink?.short_code || '',
     title: editingLink?.title || '',
     password: editingLink?.password || '',
+    startsAt: editingLink?.starts_at ? String(editingLink.starts_at).slice(0, 10) : '',
     expiresAt: editingLink?.expires_at ? String(editingLink.expires_at).slice(0, 10) : '',
     maxClicks: editingLink?.max_clicks ? String(editingLink.max_clicks) : '',
     tags: Array.isArray(editingLink?.tags) ? editingLink.tags.join(', ') : '',
@@ -75,9 +76,26 @@ const CreateLinkModal = ({ onClose, onAdd, onUpdate, editingLink, initialUrl }) 
     utmCampaign: editingLink?.utm_params?.utm_campaign || '',
     metaPixelId: editingLink?.pixels?.metaPixelId || '',
     gaMeasurementId: editingLink?.pixels?.gaMeasurementId || '',
+    ogTitle: editingLink?.og_meta?.title || '',
+    ogDescription: editingLink?.og_meta?.description || '',
+    ogImage: editingLink?.og_meta?.image || '',
   }));
 
   const isPro = profile?.plan === 'pro' || isAdmin;
+
+  const slugSuggestions = (() => {
+    if (!isPro || isEditing) return [];
+    const base = (form.title || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (base.length === 0) return [];
+    const joined = base.slice(0, 3).join('-').slice(0, 28);
+    const short = base.slice(0, 2).join('-').slice(0, 20);
+    return Array.from(new Set([joined, `${short}-go`, `${short}-${new Date().getFullYear()}`])).filter(Boolean);
+  })();
 
   // Auto-fetch page <title> when pasting a URL
   useEffect(() => {
@@ -164,11 +182,17 @@ const CreateLinkModal = ({ onClose, onAdd, onUpdate, editingLink, initialUrl }) 
       if (form.metaPixelId.trim()) pixels.metaPixelId = form.metaPixelId.trim();
       if (form.gaMeasurementId.trim()) pixels.gaMeasurementId = form.gaMeasurementId.trim();
 
+      const og_meta = {};
+      if (form.ogTitle.trim()) og_meta.title = form.ogTitle.trim();
+      if (form.ogDescription.trim()) og_meta.description = form.ogDescription.trim();
+      if (form.ogImage.trim()) og_meta.image = form.ogImage.trim();
+
       const payload = {
         originalUrl: form.originalUrl,
         customSlug: form.customSlug.trim(),
         title: form.title,
         password: form.password,
+        startsAt: form.startsAt,
         expiresAt: form.expiresAt,
         maxClicks: form.maxClicks ? Number(form.maxClicks) : null,
         tags: form.tags,
@@ -183,7 +207,8 @@ const CreateLinkModal = ({ onClose, onAdd, onUpdate, editingLink, initialUrl }) 
           split: Number(form.abSplit) || 50
         },
         utm_params,
-        pixels
+        pixels,
+        og_meta
       };
 
       if (isEditing && onUpdate) {
@@ -293,6 +318,21 @@ const CreateLinkModal = ({ onClose, onAdd, onUpdate, editingLink, initialUrl }) 
                         readOnly={!isPro || isEditing}
                       />
                     </div>
+                    {slugSuggestions.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        <span className="text-[10px] text-white/35">Suggestions:</span>
+                        {slugSuggestions.map(s => (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => setForm(prev => ({ ...prev, customSlug: s }))}
+                            className="px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-[11px] font-mono text-purple-light hover:border-purple/40 transition-colors"
+                          >
+                            /{s}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
@@ -333,6 +373,19 @@ const CreateLinkModal = ({ onClose, onAdd, onUpdate, editingLink, initialUrl }) 
                       </button>
                     </div>
                     <p className="text-[11px] text-white/35">Visitors must enter this password before redirecting.</p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-white/70 flex items-center gap-1.5">
+                      <Clock size={13} className="text-purple-light" /> Scheduled Start Date
+                    </label>
+                    <input
+                      className="input"
+                      type="date"
+                      value={form.startsAt}
+                      onChange={e => setForm({ ...form, startsAt: e.target.value })}
+                    />
+                    <p className="text-[11px] text-white/35">Optional launch date before which the link stays inactive.</p>
                   </div>
 
                   <div className="space-y-1.5">
@@ -428,7 +481,7 @@ const CreateLinkModal = ({ onClose, onAdd, onUpdate, editingLink, initialUrl }) 
                         disabled={!isPro}
                       >
                         {COUNTRIES.map(c => (
-                          <option key={c.code} value={c.code}>{c.code} — {c.name}</option>
+                          <option key={c.code} value={c.code} className="bg-bg-card text-white">{c.code} — {c.name}</option>
                         ))}
                       </select>
                       <input
@@ -619,6 +672,44 @@ const CreateLinkModal = ({ onClose, onAdd, onUpdate, editingLink, initialUrl }) 
                         placeholder="Google Tag ID (G-XXXXXXXX)"
                         value={form.gaMeasurementId}
                         onChange={e => setForm({ ...form, gaMeasurementId: e.target.value })}
+                        disabled={!isPro}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Custom Social Preview Card (OG Override) */}
+                  <div className="p-4 rounded-xl bg-bg-secondary border border-white/[0.07] space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-bold text-white">Custom Social Preview (OG Card)</p>
+                        <p className="text-[11px] text-white/40">Override title, description, and image when shared on WhatsApp/X.</p>
+                      </div>
+                      {!isPro && (
+                        <span className="badge bg-purple/10 border border-purple/25 text-purple-light text-[10px]">
+                          <Sparkles size={10} /> Pro
+                        </span>
+                      )}
+                    </div>
+                    <div className="space-y-2.5">
+                      <input
+                        className="input !py-2 !text-xs"
+                        placeholder="Custom OG Title"
+                        value={form.ogTitle}
+                        onChange={e => setForm({ ...form, ogTitle: e.target.value })}
+                        disabled={!isPro}
+                      />
+                      <input
+                        className="input !py-2 !text-xs"
+                        placeholder="Custom OG Description"
+                        value={form.ogDescription}
+                        onChange={e => setForm({ ...form, ogDescription: e.target.value })}
+                        disabled={!isPro}
+                      />
+                      <input
+                        className="input !py-2 !text-xs"
+                        placeholder="Custom OG Image URL (https://...)"
+                        value={form.ogImage}
+                        onChange={e => setForm({ ...form, ogImage: e.target.value })}
                         disabled={!isPro}
                       />
                     </div>

@@ -306,3 +306,45 @@ exports.signupNewsletter = async (req, res) => {
     res.status(500).json({ message: 'An unexpected error occurred. Please try again later.' });
   }
 };
+
+
+exports.getNewsletterSubscribers = async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('newsletter_subscribers')
+      .select('id, email, created_at')
+      .eq('owner_id', req.user.id)
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    res.json(data || []);
+  } catch (err) {
+    console.error('Newsletter Subscribers Error:', err);
+    res.status(500).json({ message: 'Failed to load subscribers' });
+  }
+};
+
+exports.trackBioLinkClick = async (req, res) => {
+  try {
+    const { username } = req.params;
+    const { linkId } = req.body;
+    if (!linkId) return res.status(400).json({ message: 'linkId is required' });
+
+    const { data: user, error: userErr } = await supabase
+      .from('users')
+      .select('id, bio_links')
+      .eq('username', username)
+      .single();
+
+    if (userErr || !user) return res.status(404).json({ message: 'Profile not found' });
+
+    const updatedLinks = (user.bio_links || []).map((item) =>
+      item.id === linkId ? { ...item, clicks: (item.clicks || 0) + 1 } : item
+    );
+
+    await supabase.from('users').update({ bio_links: updatedLinks }).eq('id', user.id);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Bio Click Error:', err);
+    res.status(500).json({ message: 'Failed to track click' });
+  }
+};

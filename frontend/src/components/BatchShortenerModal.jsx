@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Layers, Link2, Zap, AlertCircle, Sparkles } from 'lucide-react';
+import { X, Layers, Link2, Zap, AlertCircle, Sparkles, Upload } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
@@ -12,6 +12,23 @@ const BatchShortenerModal = ({ onClose, onAddBatch }) => {
   const [urls, setUrls] = useState('');
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState(null);
+
+  const handleCsvUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || '');
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = lines
+        .filter((l, idx) => !(idx === 0 && l.toLowerCase().includes('originalurl')))
+        .slice(0, 10)
+        .join('\n');
+      setUrls(parsed);
+      toast('CSV loaded (up to 10 rows)', 'success');
+    };
+    reader.readAsText(file);
+  };
 
   const handleBatchShorten = async () => {
     if (!isPro) {
@@ -26,7 +43,16 @@ const BatchShortenerModal = ({ onClose, onAddBatch }) => {
 
     setLoading(true);
     try {
-      const settled = await Promise.allSettled(urlList.map(url => onAddBatch({ originalUrl: url })));
+      const settled = await Promise.allSettled(
+        urlList.map(line => {
+          const [originalUrl, customSlug, title] = line.split(',').map(s => s?.trim());
+          return onAddBatch({
+            originalUrl,
+            ...(customSlug ? { customSlug } : {}),
+            ...(title ? { title } : {}),
+          });
+        })
+      );
       const fulfilled = settled.filter(r => r.status === 'fulfilled').map(r => r.value);
       const failedCount = settled.length - fulfilled.length;
       if (fulfilled.length > 0) {
@@ -69,10 +95,16 @@ const BatchShortenerModal = ({ onClose, onAddBatch }) => {
           {!results ? (
             <div className="space-y-6">
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Paste URLs (one per line)</label>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-white/40">Paste URLs or CSV (url,slug,title)</label>
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[10px] font-black uppercase tracking-widest text-purple-light transition-colors">
+                    <Upload size={12} /> Import CSV
+                    <input type="file" accept=".csv,.txt" className="hidden" onChange={handleCsvUpload} />
+                  </label>
+                </div>
                 <textarea 
                   className="input min-h-[200px] resize-none font-mono text-sm py-4" 
-                  placeholder="https://google.com&#10;https://github.com&#10;https://youtube.com"
+                  placeholder="https://google.com&#10;https://github.com,my-gh,GitHub Profile&#10;https://youtube.com"
                   value={urls}
                   onChange={e => setUrls(e.target.value)}
                 />

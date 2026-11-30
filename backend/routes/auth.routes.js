@@ -11,6 +11,8 @@ router.put('/change-password', protect, changePassword);
 router.post('/generate-api-key', protect, require('../controllers/auth.controller').generateApiKey);
 router.delete('/delete-account', protect, deleteAccount);
 router.get('/public/:username', getPublicProfile);
+router.post('/public/:username/click', require('../controllers/auth.controller').trackBioLinkClick);
 router.post('/newsletter/:username/signup', require('../controllers/auth.controller').signupNewsletter);
+router.get('/newsletter/subscribers', protect, require('../controllers/auth.controller').getNewsletterSubscribers);
 
 module.exports = router;

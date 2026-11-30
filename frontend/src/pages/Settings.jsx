@@ -410,14 +410,14 @@ const Settings = () => {
     
                 <div className="relative group">
                   <pre className="bg-bg-primary p-5 rounded-2xl text-[11px] font-mono text-white/80 overflow-x-auto border border-white/5 shadow-inner leading-relaxed">
-                    {`curl -X POST https://kkoneurl.kanniyakumarione.com/api/links/api/v1/shorten \\
+                    {`curl -X POST ${api.getBackendRootUrl()}/api/links/api/v1/shorten \\
       -H "x-api-key: ${form.apiKey}" \\
       -H "Content-Type: application/json" \\
       -d '{"originalUrl": "https://example.com"}'`}
                   </pre>
                   <button 
                     onClick={() => {
-                      navigator.clipboard.writeText(`curl -X POST https://kkoneurl.kanniyakumarione.com/api/links/api/v1/shorten -H "x-api-key: ${form.apiKey}" -H "Content-Type: application/json" -d '{"originalUrl": "https://example.com"}'`);
+                      navigator.clipboard.writeText(`curl -X POST ${api.getBackendRootUrl()}/api/links/api/v1/shorten -H "x-api-key: ${form.apiKey}" -H "Content-Type: application/json" -d '{"originalUrl": "https://example.com"}'`);
                       toast('Usage snippet copied! 🚀', 'success');
                     }}
                     className="absolute top-4 right-4 p-2 bg-white/5 rounded-xl opacity-0 group-hover:opacity-100 transition-all hover:bg-white/10 text-white/40 hover:text-white"
@@ -425,6 +425,42 @@ const Settings = () => {
                   >
                     <Copy size={14} />
                   </button>
+                </div>
+
+                <div className="pt-4 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-bold text-white mb-0.5">1-Click Browser Bookmarklet</p>
+                    <p className="text-[11px] text-white/40">Drag this button to your bookmarks bar to shorten any webpage in 1 click.</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      ref={el => {
+                        if (el) {
+                          const code = `javascript:(function(){var k='${form.apiKey}',u='${api.getBackendRootUrl()}/api/links/api/v1/shorten';fetch(u,{method:'POST',headers:{'Content-Type':'application/json','x-api-key':k},body:JSON.stringify({originalUrl:location.href,title:document.title})}).then(r=>r.json()).then(d=>{if(d.short_code){var s=location.origin.includes('localhost')?d.short_code:'https://kkoneurl.kanniyakumarione.com/'+d.short_code;navigator.clipboard?.writeText(s);alert('Shortened & copied: '+s);}else{alert(d.error||'Failed to shorten');}}).catch(()=>alert('Request failed'));})();`;
+                          el.setAttribute('href', code);
+                        }
+                      }}
+                      onClick={e => {
+                        e.preventDefault();
+                        toast('Drag this button to your browser bookmarks bar!', 'info');
+                      }}
+                      className="btn btn-primary !py-2.5 !px-4 !text-[11px] font-black uppercase tracking-wider cursor-grab active:cursor-grabbing"
+                    >
+                      Shorten with KKOneURL
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const code = `javascript:(function(){var k='${form.apiKey}',u='${api.getBackendRootUrl()}/api/links/api/v1/shorten';fetch(u,{method:'POST',headers:{'Content-Type':'application/json','x-api-key':k},body:JSON.stringify({originalUrl:location.href,title:document.title})}).then(r=>r.json()).then(d=>{if(d.short_code){var s='https://kkoneurl.kanniyakumarione.com/'+d.short_code;navigator.clipboard?.writeText(s);alert('Shortened & copied: '+s);}else{alert(d.error||'Failed to shorten');}}).catch(()=>alert('Request failed'));})();`;
+                        navigator.clipboard.writeText(code);
+                        toast('Bookmarklet code copied!', 'success');
+                      }}
+                      className="p-2.5 bg-white/5 hover:bg-white/10 rounded-xl text-white/50 hover:text-white transition-colors"
+                      title="Copy Bookmarklet Code"
+                    >
+                      <Copy size={14} />
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
@@ -549,9 +585,9 @@ const Settings = () => {
                     value={inviteRole}
                     onChange={e => setInviteRole(e.target.value)}
                   >
-                    <option value="editor">Editor</option>
-                    <option value="admin">Admin</option>
-                    <option value="viewer">Viewer</option>
+                    <option value="editor" className="bg-bg-card text-white">Editor</option>
+                    <option value="admin" className="bg-bg-card text-white">Admin</option>
+                    <option value="viewer" className="bg-bg-card text-white">Viewer</option>
                   </select>
                   <button onClick={() => handleInviteMember(team.id)} className="btn btn-secondary !py-2 !px-4 text-xs shrink-0">
                     Invite
